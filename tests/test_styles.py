@@ -35,6 +35,17 @@ class TestLayoutOptions(unittest.TestCase):
         with self.assertRaises(ValueError):
             LayoutOptions(bidirectional_mode="split")
 
+    def test_layer_spacing_below_two_is_rejected(self):
+        # Issue #42: below 2 there is no room for edges, so they vanished.
+        for flow in ("down", "up", "left", "right"):
+            for spacing in (-1, 0, 1):
+                with self.subTest(flow=flow, spacing=spacing):
+                    with self.assertRaises(ValueError):
+                        LayoutOptions(layer_spacing=spacing, flow_direction=flow)
+
+    def test_layer_spacing_two_is_allowed(self):
+        self.assertEqual(LayoutOptions(layer_spacing=2).layer_spacing, 2)
+
     def test_text_display_width_counts_cjk_as_double_width(self):
         options = LayoutOptions()
         self.assertEqual(options.get_text_display_width("ASCII"), 5)

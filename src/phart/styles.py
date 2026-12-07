@@ -81,7 +81,7 @@ class LayoutOptions:
 
     Core Spacing Parameters:
         node_spacing: Horizontal space between nodes (minimum 1)
-        layer_spacing: Vertical space between layers (minimum 0)
+        layer_spacing: Space between layers (minimum 2)
         margin: General margin around the entire diagram
 
     Layout Control:
@@ -290,10 +290,13 @@ class LayoutOptions:
         # Validate core spacing parameters
         if self.node_spacing < 1:
             raise ValueError("node_spacing must be at least 1")
-        if self.layer_spacing < 0:
-            raise ValueError("layer_spacing must be non-negative")
-        if self.layer_spacing <= 1:
-            self.layer_spacing = 1
+        if self.layer_spacing < 2:
+            # Below 2 there is no room between layers for an edge, so every
+            # edge used to be dropped without a trace (issue #42).
+            raise ValueError(
+                f"layer_spacing must be at least 2 (got {self.layer_spacing}); "
+                f"below that there is no room to draw edges between layers"
+            )
         if self.margin < 1:
             raise ValueError("margin must be >= 1")
 
