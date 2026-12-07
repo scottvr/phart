@@ -20,6 +20,21 @@ def _normalize_dot_id(value: Any) -> str:
     return text.strip()
 
 
+def _unquote_dot_value(value: Any) -> Any:
+    """Strip DOT's quotes from an attribute value: '"x"' -> 'x'.
+
+    pydot returns quoted values verbatim, so without this a rule such as
+    role == "x" could never match role="x" from a DOT file.
+    """
+    if isinstance(value, str) and len(value) >= 2 and value[0] == value[-1] == '"':
+        return value[1:-1].replace('\\"', '"')
+    return value
+
+
+def _unquote_dot_attrs(attrs: Dict[str, Any]) -> Dict[str, Any]:
+    return {key: _unquote_dot_value(value) for key, value in attrs.items()}
+
+
 def _natural_key(value: Any) -> Tuple[Tuple[Any, ...], ...]:
     text = str(value)
     chunks = re.findall(r"\d+|\D+", text.casefold())
@@ -154,7 +169,7 @@ def _extract_subgraph_data(root_graph: Any) -> Dict[str, Any]:
 
         for node_obj in graph_obj.get_nodes():
             node_name = _normalize_dot_id(node_obj.get_name())
-            node_obj_attrs = dict(node_obj.get_attributes() or {})
+            node_obj_attrs = _unquote_dot_attrs(dict(node_obj.get_attributes() or {}))
             register_node(
                 node_name,
                 node_obj_attrs,
@@ -165,7 +180,7 @@ def _extract_subgraph_data(root_graph: Any) -> Dict[str, Any]:
         for edge_obj in graph_obj.get_edges():
             source = _normalize_dot_id(edge_obj.get_source())
             target = _normalize_dot_id(edge_obj.get_destination())
-            edge_attrs = dict(edge_obj.get_attributes() or {})
+            edge_attrs = _unquote_dot_attrs(dict(edge_obj.get_attributes() or {}))
             register_edge(
                 source,
                 target,
