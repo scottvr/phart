@@ -108,9 +108,9 @@ class ASCIIRenderer:
         self,
         graph: nx.DiGraph,
         *,  # Force keyword args after this
-        node_style: NodeStyle = NodeStyle.SQUARE,
-        node_spacing: int = 4,
-        layer_spacing: int = 2,
+        node_style: Optional[NodeStyle] = None,
+        node_spacing: Optional[int] = None,
+        layer_spacing: Optional[int] = None,
         use_ascii: Optional[bool] = None,
         custom_decorators: Optional[Dict[str, Tuple[str, str]]] = None,
         options: Optional[LayoutOptions] = None,
@@ -126,35 +126,30 @@ class ASCIIRenderer:
             use_ascii: Force ASCII output (must be passed as keyword arg)
             custom_decorators: Custom node decorations (must be passed as keyword arg)
             options: LayoutOptions instance (must be passed as keyword arg)
+            **kwargs: Any other LayoutOptions field, e.g. flow_direction="right".
+
+        Keyword arguments are applied on top of ``options`` when both are
+        given. An unknown keyword raises TypeError.
         """
+        options = self._apply_option_keywords(
+            options,
+            node_style=node_style,
+            node_spacing=node_spacing,
+            layer_spacing=layer_spacing,
+            custom_decorators=custom_decorators,
+            **kwargs,
+        )
         options = self._resolve_options(options=options)
         self.options = options
 
         self.graph = graph
 
-        if options is not None and options.use_ascii is not None:
+        if options.use_ascii is not None:
             use_ascii = options.use_ascii
         elif use_ascii is None:
             use_ascii = not self._can_use_unicode()
+        self.options.use_ascii = use_ascii
 
-        if options is not None:
-            self.options = options
-            self.options.use_ascii = use_ascii
-            if custom_decorators is not None:
-                self.options.custom_decorators = custom_decorators
-            # Make sure node_style is properly set to just the style enum
-            if isinstance(self.options, LayoutOptions):
-                self.options.node_style = self.options.node_style
-        elif self.default_options is not None:
-            self.options = self.default_options
-        else:
-            self.options = LayoutOptions(
-                node_style=node_style,
-                node_spacing=node_spacing,
-                layer_spacing=layer_spacing,
-                use_ascii=use_ascii,
-                custom_decorators=custom_decorators,
-            )
         self.layout_manager = LayoutManager(graph, self.options)
         self.canvas: List[List[str]] = []
         self._color_canvas: List[List[Optional[str]]] = []
@@ -236,6 +231,32 @@ class ASCIIRenderer:
                 if glyph:
                     arrows.add(glyph)
         return arrows
+
+    @staticmethod
+    def _apply_option_keywords(
+        options: Optional[LayoutOptions], **keywords: Any
+    ) -> Optional[LayoutOptions]:
+        """Turn renderer keyword arguments into LayoutOptions fields.
+
+        These keywords used to be dropped without a warning whenever a
+        LayoutOptions object existed, which was always.
+        """
+        from dataclasses import fields, replace
+
+        provided = {k: v for k, v in keywords.items() if v is not None}
+        if not provided:
+            return options
+
+        valid = {f.name for f in fields(LayoutOptions) if f.init}
+        unknown = sorted(set(provided) - valid)
+        if unknown:
+            raise TypeError(
+                "ASCIIRenderer got unexpected keyword argument(s): "
+                + ", ".join(unknown)
+            )
+        if options is None:
+            return LayoutOptions(**provided)
+        return replace(options, **provided)
 
     @classmethod
     def _resolve_options(cls, options: Optional[LayoutOptions]) -> LayoutOptions:
