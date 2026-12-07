@@ -1057,6 +1057,51 @@ class TestASCIIRenderer(unittest.TestCase):
         self.assertIn("v", down)
         self.assertIn("^", up)
 
+    def test_horizontal_flow_layers_leave_room_for_node_width(self):
+        """Left/right flow must space layers by node width, not node height.
+
+        Layers used to be spaced by node height and then rotated, so nodes
+        wider than the gap overwrote each other ("[3]]]]") and, even when
+        they fit, no edge could be drawn between them.
+        """
+        chain = nx.DiGraph([("A", "B"), ("B", "C"), ("C", "D")])
+        for flow in (FlowDirection.RIGHT, FlowDirection.LEFT):
+            for spacing in (2, 3, 5):
+                with self.subTest(flow=flow, spacing=spacing):
+                    # The gap between layers is layer_spacing - 1 columns,
+                    # mirroring vertical flow: one arrowhead plus a line.
+                    line = "-" * (spacing - 2)
+                    if flow == FlowDirection.RIGHT:
+                        expected = f"[A]{line}>[B]{line}>[C]{line}>[D]"
+                    else:
+                        expected = f"[D]<{line}[C]<{line}[B]<{line}[A]"
+                    result = ASCIIRenderer(
+                        chain,
+                        options=LayoutOptions(
+                            use_ascii=True,
+                            flow_direction=flow,
+                            layer_spacing=spacing,
+                        ),
+                    ).render()
+                    self.assertEqual(result.strip(), expected)
+
+    def test_horizontal_flow_columns_fit_their_widest_node(self):
+        graph = nx.DiGraph([("root", "a_much_longer_name"), ("root", "b")])
+        for flow in (FlowDirection.RIGHT, FlowDirection.LEFT):
+            with self.subTest(flow=flow):
+                renderer = ASCIIRenderer(
+                    graph,
+                    options=LayoutOptions(use_ascii=True, flow_direction=flow),
+                )
+                positions, _w, _h = renderer.layout_manager.calculate_layout()
+                root_x = positions["root"][0]
+                root_end = root_x + renderer.layout_manager._get_node_width("root")
+                for child in ("a_much_longer_name", "b"):
+                    child_x = positions[child][0]
+                    child_end = child_x + renderer.layout_manager._get_node_width(child)
+                    # The root's column and the children's column never overlap.
+                    self.assertTrue(child_x >= root_end or child_end <= root_x)
+
     def test_upward_arrow_is_placed_at_destination_terminal(self):
         edge = nx.DiGraph([("A", "B")])
         result = ASCIIRenderer(
