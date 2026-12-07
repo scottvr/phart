@@ -140,6 +140,9 @@ class LayoutOptions:
     )  # layout_default, preserve, alpha, natural, numeric
     node_order_attr: Optional[str] = field(default=None)
     node_order_reverse: bool = field(default=False)
+    # Edge attribute force-directed layouts (spring, kamada_kawai) use as
+    # edge weight. None (default): weights never affect placement.
+    layout_weight_attr: Optional[str] = field(default=None)
     flow_direction: FlowDirection = field(default=FlowDirection.DOWN)
     bboxes: bool = field(default=False)  # Draw line-art boxes around nodes
     hpad: int = field(default=1)  # Horizontal inner padding for boxed nodes
@@ -404,6 +407,8 @@ class LayoutOptions:
                 "node_order_mode must be one of: layout_default, preserve, alpha, natural, numeric"
             )
 
+        if self.layout_weight_attr is not None:
+            self.layout_weight_attr = str(self.layout_weight_attr).strip() or None
         if self.node_order_attr is not None:
             self.node_order_attr = str(self.node_order_attr).strip()
             if not self.node_order_attr:

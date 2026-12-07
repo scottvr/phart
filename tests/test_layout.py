@@ -725,6 +725,40 @@ class TestLayoutManager(unittest.TestCase):
         with self.assertRaises(ValueError):
             manager.calculate_layout()
 
+    @staticmethod
+    def _force_layout(graph, strategy, **options):
+        manager = LayoutManager(
+            graph,
+            LayoutOptions(layout_strategy=strategy, use_ascii=True, **options),
+        )
+        positions, _width, _height = manager.calculate_layout()
+        return positions
+
+    def test_edge_weights_do_not_move_nodes_by_default(self):
+        """Adding a 'weight' (e.g. only to label edges) must not change placement."""
+        plain = nx.cycle_graph(6)
+        weighted = nx.cycle_graph(6)
+        nx.set_edge_attributes(weighted, 1, "weight")
+        weighted[0][1]["weight"] = 50
+        for strategy in ("spring", "kamada_kawai"):
+            with self.subTest(strategy=strategy):
+                self.assertEqual(
+                    self._force_layout(plain, strategy),
+                    self._force_layout(weighted, strategy),
+                )
+
+    def test_layout_weight_attr_opts_in_to_weighted_placement(self):
+        graph = nx.cycle_graph(6)
+        nx.set_edge_attributes(graph, 1, "w")
+        graph[0][1]["w"] = 50
+        self.assertNotEqual(
+            self._force_layout(graph, "spring"),
+            self._force_layout(graph, "spring", layout_weight_attr="w"),
+        )
+
+    def test_blank_layout_weight_attr_normalizes_to_none(self):
+        self.assertIsNone(LayoutOptions(layout_weight_attr="  ").layout_weight_attr)
+
 
 if __name__ == "__main__":
     unittest.main()

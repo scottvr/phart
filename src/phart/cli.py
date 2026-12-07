@@ -49,6 +49,7 @@ CLI_LAYOUT_FIELD_MAP = {
     "--constrained": {"constrained"},
     "--node-order": {"node_order_mode"},
     "--node-order-attr": {"node_order_attr"},
+    "--layout-weight": {"layout_weight_attr"},
     "--node-order-reverse": {"node_order_reverse"},
     "--flow-direction": {"flow_direction"},
     "--flow": {"flow_direction"},
@@ -388,6 +389,16 @@ def parse_args() -> tuple[argparse.Namespace, list[str], set[str], list[str]]:
         type=str,
         default=None,
         help="Optional node attribute name to use as the ordering key",
+    )
+    parser.add_argument(
+        "--layout-weight",
+        metavar="ATTR",
+        type=str,
+        default=None,
+        help=(
+            "Edge attribute the spring and kamada-kawai layouts use as edge "
+            "weight. By default weights never affect node placement."
+        ),
     )
     parser.add_argument(
         "--node-order-reverse",
@@ -1055,6 +1066,7 @@ def create_layout_options(
         constrained=args.constrained,
         node_order_mode=args.node_order,
         node_order_attr=args.node_order_attr,
+        layout_weight_attr=args.layout_weight,
         node_order_reverse=args.node_order_reverse,
         flow_direction=args.flow_direction,
         target_canvas_width=target_canvas_width,

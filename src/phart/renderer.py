@@ -2616,6 +2616,7 @@ def merge_layout_options(
         "panel_header_mode",
         "node_order_mode",
         "node_order_attr",
+        "layout_weight_attr",
         "node_order_reverse",
         "left_padding",
         "right_padding",
