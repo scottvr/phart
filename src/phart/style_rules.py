@@ -82,6 +82,22 @@ def _tokenize(expr: str) -> List[Token]:
             tokens.append(("NE", "!="))
             i += 2
             continue
+        if expr.startswith(">=", i):
+            tokens.append(("GE", ">="))
+            i += 2
+            continue
+        if expr.startswith("<=", i):
+            tokens.append(("LE", "<="))
+            i += 2
+            continue
+        if ch == ">":
+            tokens.append(("GT", ">"))
+            i += 1
+            continue
+        if ch == "<":
+            tokens.append(("LT", "<"))
+            i += 1
+            continue
 
         if ch in "(),[]":
             tokens.append((ch, ch))
@@ -209,6 +225,10 @@ class _ExprParser:
             right = self._parse_primary()
             op = "==" if token_type == "EQ" else "!="
             return ("cmp", op, left, right)
+        if token_type in _RELATIONAL_OPS:
+            self._advance()
+            right = self._parse_primary()
+            return ("cmp", _RELATIONAL_OPS[token_type], left, right)
         if token_type == "IN":
             self._advance()
             right = self._parse_primary()
@@ -250,6 +270,41 @@ class _ExprParser:
 
 def _normalize_string(value: Any) -> Any:
     return value.casefold() if isinstance(value, str) else value
+
+
+_RELATIONAL_OPS = {"GT": ">", "GE": ">=", "LT": "<", "LE": "<="}
+
+
+def _as_number(value: Any) -> Optional[float]:
+    """Return value as a float if it is or parses as a number, else None.
+
+    Attributes read from DOT or GraphML arrive as strings, so "5" must
+    compare as 5. Booleans are not numbers here.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value.strip())
+        except ValueError:
+            return None
+    return None
+
+
+def _numeric_pair(left: Any, right: Any) -> Optional[Tuple[float, float]]:
+    """Both sides as numbers, when at least one side is a numeric literal."""
+    numeric = (int, float)
+    if not (
+        (isinstance(left, numeric) and not isinstance(left, bool))
+        or (isinstance(right, numeric) and not isinstance(right, bool))
+    ):
+        return None
+    left_num, right_num = _as_number(left), _as_number(right)
+    if left_num is None or right_num is None:
+        return None
+    return left_num, right_num
 
 
 def _find_key_case_insensitive(data: Dict[str, Any], key: str) -> Optional[str]:
@@ -315,10 +370,25 @@ def _evaluate_ast(ast: Any, context: Dict[str, Any]) -> Any:
         op = ast[1]
         left = _evaluate_ast(ast[2], context)
         right = _evaluate_ast(ast[3], context)
-        if op == "==":
-            return _normalize_string(left) == _normalize_string(right)
-        if op == "!=":
-            return _normalize_string(left) != _normalize_string(right)
+        if op in {"==", "!="}:
+            pair = _numeric_pair(left, right)
+            if pair is not None:
+                equal = pair[0] == pair[1]
+            else:
+                equal = _normalize_string(left) == _normalize_string(right)
+            return equal if op == "==" else not equal
+        if op in {">", ">=", "<", "<="}:
+            # Numeric only: a missing or non-numeric value never matches.
+            left_num, right_num = _as_number(left), _as_number(right)
+            if left_num is None or right_num is None:
+                return False
+            if op == ">":
+                return left_num > right_num
+            if op == ">=":
+                return left_num >= right_num
+            if op == "<":
+                return left_num < right_num
+            return left_num <= right_num
         if op in {"in", "not in"}:
             result = False
             if isinstance(right, (list, tuple, set)):
