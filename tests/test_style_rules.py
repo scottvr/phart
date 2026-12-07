@@ -68,6 +68,24 @@ class TestRelationalOperators(unittest.TestCase):
         ).render()
         self.assertEqual(result.strip(), "[a]==>[b]-->[c]")
 
+    def test_quoted_dot_attributes_match_rules(self):
+        """pydot keeps DOT quotes, so role="x" used to be stored as '"x"'."""
+        renderer = ASCIIRenderer.from_dot(
+            'digraph { a -> b [role="x", weight="9"]; b -> c [role=y]; c -> d; }',
+            use_ascii=True,
+            flow_direction="right",
+            style_rules=[
+                {
+                    "target": "edge",
+                    "when": 'role == "x" or weight > 5 or role == "y"',
+                    "set": {"line_horizontal": "="},
+                }
+            ],
+        )
+        self.assertEqual(renderer.graph["a"]["b"]["role"], "x")
+        self.assertEqual(renderer.graph["a"]["b"]["weight"], "9")
+        self.assertEqual(renderer.render().strip(), "[a]=>[b]=>[c]->[d]")
+
 
 if __name__ == "__main__":
     unittest.main()
