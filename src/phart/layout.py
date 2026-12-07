@@ -689,17 +689,37 @@ class LayoutManager:
             for node, (x, y) in positions.items():
                 transformed[node] = (x, max_y - y)
 
-        elif self.options.flow_direction == FlowDirection.RIGHT:
-            # Rotate 90 deg clockwise: (x, y) -> (y, x)
-            # Root moves from top to left
-            for node, (x, y) in positions.items():
-                transformed[node] = (y, x)
+        elif self.options.flow_direction in (FlowDirection.RIGHT, FlowDirection.LEFT):
+            # Rotate 90 degrees: each DOWN-orientation row (y) becomes a
+            # column, and the in-layer x offset becomes the row. Layers were
+            # spaced vertically by node *height*, so the columns can't reuse
+            # those y values: nodes are wider than they are tall. Give each
+            # column the width of its widest node plus the same gap vertical
+            # flow leaves between layers (layer_spacing - 1).
+            # RIGHT puts the root on the left; LEFT puts it on the right.
+            gap = max(1, self.options.layer_spacing - 1)
+            layer_keys = sorted({y for _, y in positions.values()})
+            if self.options.flow_direction == FlowDirection.LEFT:
+                layer_keys.reverse()
 
-        elif self.options.flow_direction == FlowDirection.LEFT:
-            # Rotate 90 deg counter-clockwise: (x, y) -> (max_y - y, x)
-            # Root moves from top to right
+            column_width: Dict[int, int] = {}
+            for node, (_x, y) in positions.items():
+                column_width[y] = max(
+                    column_width.get(y, 0), self._get_node_width(node)
+                )
+
+            column_x: Dict[int, int] = {}
+            next_x = 0
+            for key in layer_keys:
+                column_x[key] = next_x
+                next_x += column_width[key] + gap
+
             for node, (x, y) in positions.items():
-                transformed[node] = (max_y - y, x)
+                col = column_x[y]
+                if self.options.flow_direction == FlowDirection.LEFT:
+                    # Right-align, so every node's edge side faces its parent.
+                    col += column_width[y] - self._get_node_width(node)
+                transformed[node] = (col, x)
 
         return transformed
 
