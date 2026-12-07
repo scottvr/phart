@@ -1057,6 +1057,28 @@ class TestASCIIRenderer(unittest.TestCase):
         self.assertIn("v", down)
         self.assertIn("^", up)
 
+    def test_labels_fall_back_to_node_id_not_arbitrary_attrs(self):
+        """Issue #35: subset=0 used to be shown as the label of node 'display.md'."""
+        renderer = ASCIIRenderer.from_dot(
+            'digraph { "display.md" [subset=0]; x [color=red]; x -> "display.md"; }',
+            use_ascii=True,
+            use_labels=True,
+            node_label_attr="label",
+        )
+        text = renderer.render()
+        self.assertIn("[display.md]", text)
+        self.assertIn("[x]", text)
+        self.assertNotIn("subset", text)
+        self.assertNotIn("color", text)
+
+    def test_labels_still_use_name_attribute(self):
+        graph = nx.DiGraph()
+        graph.add_node("I1", name="Ada Lovelace", subset=0)
+        renderer = ASCIIRenderer(
+            graph, use_ascii=True, use_labels=True, node_label_attr="label"
+        )
+        self.assertIn("[Ada Lovelace]", renderer.render())
+
     def test_write_to_file_method_still_works(self):
         """renderer.write_to_file() was removed in 1.5 by accident; 1.x code uses it."""
         import os
