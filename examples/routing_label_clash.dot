@@ -1,0 +1,10 @@
+// The Issue #37 graph with a label on every edge.
+// a -> d's label "SKIP" gets cut down to "K" and runs into "bc":
+//   phart --edge-labels routing_label_clash.dot
+//   phart --edge-labels --bboxes --edge-anchors ports --shared-ports none --hpad 2 routing_label_clash.dot
+digraph issue37_labels {
+    a -> b [label="ab"];
+    b -> c [label="bc"];
+    c -> d [label="cd"];
+    a -> d [label="SKIP"];
+}

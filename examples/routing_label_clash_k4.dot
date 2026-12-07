@@ -1,0 +1,11 @@
+// K4 with a label on every edge: 01 02 03 12 13 23.
+// Only 01 and 03 survive intact; 02, 12 and 13 are dropped and 23 is cut to "3":
+//   phart --edge-labels routing_label_clash_k4.dot
+graph K4_labels {
+    0 -- 1 [label="01"];
+    0 -- 2 [label="02"];
+    0 -- 3 [label="03"];
+    1 -- 2 [label="12"];
+    1 -- 3 [label="13"];
+    2 -- 3 [label="23"];
+}

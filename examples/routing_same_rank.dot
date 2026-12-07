@@ -1,0 +1,13 @@
+// K5: every pair of nodes 0-4 is connected.
+// Edges 1--3, 1--4 and 2--4 run along the rank through nodes 2 and 3,
+// whatever the spacing:
+//   phart routing_same_rank.dot
+//   phart --bboxes --edge-anchors ports --shared-ports none --hpad 2 routing_same_rank.dot
+//   phart --bboxes --edge-anchors ports --shared-ports none --hpad 2 \
+//         --node-spacing 10 --layer-spacing 8 --vpad 1 routing_same_rank.dot
+graph K5 {
+    0 -- 1; 0 -- 2; 0 -- 3; 0 -- 4;
+    1 -- 2; 1 -- 3; 1 -- 4;
+    2 -- 3; 2 -- 4;
+    3 -- 4;
+}
