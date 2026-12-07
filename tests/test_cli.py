@@ -1035,6 +1035,24 @@ def main():
         self.assertEqual(options.edge_weight_scale, "log")
         self.assertEqual(options.edge_weight_thresholds, (10.0, 100.0))
 
+    def test_every_layout_flag_is_documented_for_api_users(self):
+        """docs/api-options.md must list every flag that sets a LayoutOptions field."""
+        from dataclasses import fields
+
+        from phart.cli import CLI_LAYOUT_FIELD_MAP
+        from phart.styles import LayoutOptions
+
+        doc = (Path(__file__).parent.parent / "docs" / "api-options.md").read_text(
+            encoding="utf-8"
+        )
+        option_fields = {field.name for field in fields(LayoutOptions)}
+        for flag, field_names in CLI_LAYOUT_FIELD_MAP.items():
+            with self.subTest(flag=flag):
+                self.assertIn(f"`{flag}", doc)
+                self.assertTrue(set(field_names) <= option_fields)
+                for name in field_names:
+                    self.assertIn(f"`{name}`", doc)
+
     def test_create_layout_options_with_style_rule(self):
         sys.argv = [
             "phart",
