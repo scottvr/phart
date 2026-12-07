@@ -2389,6 +2389,16 @@ class ASCIIRenderer:
             return text
         return text.rstrip("\n") + "\n\n" + "\n".join(lines) + "\n"
 
+    def write_to_file(self, filename: str) -> None:
+        """Write the rendered graph to a file (UTF-8).
+
+        Kept for code written against phart 1.x; the implementation lives in
+        phart.io.output.write_to_file.
+        """
+        from .io.output import write_to_file
+
+        write_to_file(self, filename)
+
     def draw(self, file: Optional[TextIO] = None) -> None:
         """
         Draw the graph to a file or stdout.
