@@ -76,7 +76,7 @@ def main():
         H,
         node_style=NodeStyle.SQUARE,  # Square brackets for player names
         node_spacing=4,  # Space between nodes
-        layer_spacing=1,  # Compact vertical spacing
+        layer_spacing=2,  # Compact vertical spacing (minimum that leaves room for edges)
     )
 
     # Save to file and display
