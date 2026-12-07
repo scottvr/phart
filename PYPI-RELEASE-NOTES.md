@@ -1,3 +1,36 @@
+# PHART 2.3.0 - PyPI Release Notes
+
+This release fixes output that could mislead without saying so (dropped edges, overlapping nodes, ignored options), and adds a way to draw edge weights as line thickness.
+
+## Behavior changes
+
+- **`layer_spacing` now defaults to 3 in the API**, matching the CLI. At 2 there was room for one arrowhead between layers, so overlapping edges could overwrite each other's arrows (a directed cycle's back edge made `0->1` read as `1->0`). Pass `layer_spacing=2` for the old spacing.
+- **`layer_spacing` below 2 raises `ValueError`** (#42). It used to drop every edge without a warning.
+- **`ASCIIRenderer` keyword arguments now take effect.** `ASCIIRenderer(G, node_style=..., node_spacing=..., layer_spacing=...)` ignored all three, and other keywords (e.g. `from_dot(s, flow_direction="right")`) were discarded. Any `LayoutOptions` field can now be passed as a keyword; it is applied on top of `options=`, and a misspelled keyword raises `TypeError`.
+- **Edge weights no longer move nodes by default.** The spring layout used a `weight` edge attribute (NetworkX's default) and kamada-kawai didn't, unless SciPy was missing. Opt in with `--layout-weight ATTR` / `layout_weight_attr`.
+- **`--labels` falls back to the node id** (#35), or a `name`/`title` attribute, instead of showing an arbitrary attribute such as `subset=0`.
+
+## Fixes
+
+- **Left/right flow** spaces layers by node width (#44). Nodes used to overwrite each other (`[3]2]1]0]`), and edges vanished even when nodes fit.
+- **`--layout multipartite`** without a `subset`/partition attribute layers DAGs by longest path (#36), so a node is never on the same rank as its parent.
+- **Quoted DOT attributes** lose their quotes on load: `role="x"` used to be stored with the quote characters, so a style rule `role == "x"` never matched a `.dot` file.
+- **`renderer.write_to_file()`** works again (removed by accident in 1.5.0).
+
+## New
+
+- **Edge weight as line thickness**: `--edge-weight ATTR` (`edge_weight_attr`). Unicode has three levels (`─ ━ ═`), ASCII two (`- =`). More distinct values than levels are binned (`--edge-weight-scale rank|log|linear`, or `--edge-weight-thresholds 10,100`) and a legend is added, e.g. `══ 1000   ━━ 10–100   ── 0–1   (edge weight)`.
+- **Annotations**: notes phart adds to a diagram so it doesn't mislead, such as that legend. `--annotations auto|always|none`, `--hide-annotation KIND`, and `renderer.annotations` in the API. They print with the drawing (also in SVG/HTML), never on stderr.
+- **Style rules** gain `<`, `<=`, `>`, `>=` (numeric strings compare as numbers) and `preset=thick|double|default` to restyle individual edges: `--style-rule 'edge: weight > 5 -> preset=thick'`.
+- **ASCII heavy lines**: `=` across, `#` for vertical lines and joints. `--edge-glyph-preset thick` now also works in ASCII.
+- **[docs/api-options.md](https://github.com/scottvr/phart/blob/main/docs/api-options.md)** lists the `LayoutOptions` equivalent of every CLI flag.
+- New examples: `examples/routing_*.py` and `.dot`.
+
+## Known issues
+
+- Edges can still be routed through other nodes, and edge labels on overlapping edges can be cut or dropped: #41, with runnable examples. Separate ports (`--bboxes --edge-anchors ports --shared-ports none`) avoid many cases.
+- Where several edges share a segment, it can show only one weight.
+
 # PHART 2.2.1 - PyPI Release Notes
 
 this release coalesces some changes to the ci/cd backend code and adds a new feature: 

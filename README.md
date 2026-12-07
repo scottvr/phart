@@ -4,7 +4,7 @@
 
 Release status:
 
-- Current PyPI release: `2.2.1`
+- Current PyPI release: `2.3.0`
 - Previous long-lived PyPI release: `1.1.4`
 - Concise publish notes: [PYPI-RELEASE-NOTES.md](PYPI-RELEASE-NOTES.md)
 - Using phart from Python? Every CLI flag's `LayoutOptions` equivalent: [docs/api-options.md](docs/api-options.md)
