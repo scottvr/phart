@@ -725,6 +725,26 @@ class TestLayoutManager(unittest.TestCase):
         with self.assertRaises(ValueError):
             manager.calculate_layout()
 
+    def test_multipartite_without_partition_attr_keeps_descendants_below(self):
+        """Issue #36: BFS depth put c beside b in a->b->c->d plus s->c."""
+        graph = nx.DiGraph([("a", "b"), ("b", "c"), ("c", "d"), ("s", "c")])
+        manager = LayoutManager(
+            graph, LayoutOptions(layout_strategy="multipartite", use_ascii=True)
+        )
+        positions, _w, _h = manager.calculate_layout()
+        for parent, child in graph.edges():
+            with self.subTest(edge=(parent, child)):
+                self.assertLess(positions[parent][1], positions[child][1])
+
+    def test_multipartite_still_honors_subset_attribute(self):
+        graph = nx.DiGraph([("a", "b")])
+        nx.set_node_attributes(graph, {"a": 0, "b": 0}, "subset")
+        manager = LayoutManager(
+            graph, LayoutOptions(layout_strategy="multipartite", use_ascii=True)
+        )
+        positions, _w, _h = manager.calculate_layout()
+        self.assertEqual(positions["a"][1], positions["b"][1])
+
     @staticmethod
     def _force_layout(graph, strategy, **options):
         manager = LayoutManager(
