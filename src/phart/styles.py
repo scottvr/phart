@@ -54,6 +54,67 @@ class EdgeChar:
         self.unicode_char = value
 
 
+EDGE_GLYPH_PRESETS = ("default", "thick", "double")
+
+_UNICODE_PRESET_GLYPHS: Dict[str, Dict[str, str]] = {
+    "thick": {
+        "line_horizontal": "━",
+        "line_vertical": "┃",
+        "corner_ul": "┏",
+        "corner_ur": "┓",
+        "corner_ll": "┗",
+        "corner_lr": "┛",
+        "tee_up": "┻",
+        "tee_down": "┳",
+        "tee_left": "┫",
+        "tee_right": "┣",
+        "cross": "╋",
+    },
+    "double": {
+        "line_horizontal": "═",
+        "line_vertical": "║",
+        "corner_ul": "╔",
+        "corner_ur": "╗",
+        "corner_ll": "╚",
+        "corner_lr": "╝",
+        "tee_up": "╩",
+        "tee_down": "╦",
+        "tee_left": "╣",
+        "tee_right": "╠",
+        "cross": "╬",
+    },
+}
+
+# Plain ASCII has a single heavy level: '=' across, '#' everywhere else.
+# '#' joins in every direction, the way '+' already does for light lines.
+_ASCII_HEAVY_GLYPHS: Dict[str, str] = {
+    "line_horizontal": "=",
+    "line_vertical": "#",
+    "corner_ul": "#",
+    "corner_ur": "#",
+    "corner_ll": "#",
+    "corner_lr": "#",
+    "tee_up": "#",
+    "tee_down": "#",
+    "tee_left": "#",
+    "tee_right": "#",
+    "cross": "#",
+}
+
+
+def edge_glyph_preset_table(preset: str, use_ascii: bool) -> Dict[str, str]:
+    """Line, corner, tee and cross glyphs for an edge glyph preset.
+
+    "default" returns an empty table (the charset's normal light lines).
+    In ASCII, "thick" and "double" share the one heavy set.
+    """
+    if preset == "default":
+        return {}
+    if use_ascii:
+        return _ASCII_HEAVY_GLYPHS
+    return _UNICODE_PRESET_GLYPHS[preset]
+
+
 class FlowDirection(Enum):
     """Layout flow direction for graph rendering.
 
@@ -422,7 +483,7 @@ class LayoutOptions:
             )
         if isinstance(self.edge_glyph_preset, str):
             self.edge_glyph_preset = self.edge_glyph_preset.strip().lower()
-        if self.edge_glyph_preset not in {"default", "thick", "double"}:
+        if self.edge_glyph_preset not in EDGE_GLYPH_PRESETS:
             raise ValueError("edge_glyph_preset must be one of: default, thick, double")
         if isinstance(self.edge_arrow_style, str):
             self.edge_arrow_style = self.edge_arrow_style.strip().lower()
@@ -575,40 +636,9 @@ class LayoutOptions:
 
     def get_edge_glyph_defaults(self) -> Dict[str, str]:
         """Return global edge glyph defaults after preset + arrow style."""
-        defaults: Dict[str, str] = {}
-        if not self.use_ascii:
-            if self.edge_glyph_preset == "thick":
-                defaults.update(
-                    {
-                        "line_horizontal": "━",
-                        "line_vertical": "┃",
-                        "corner_ul": "┏",
-                        "corner_ur": "┓",
-                        "corner_ll": "┗",
-                        "corner_lr": "┛",
-                        "tee_up": "┻",
-                        "tee_down": "┳",
-                        "tee_left": "┫",
-                        "tee_right": "┣",
-                        "cross": "╋",
-                    }
-                )
-            elif self.edge_glyph_preset == "double":
-                defaults.update(
-                    {
-                        "line_horizontal": "═",
-                        "line_vertical": "║",
-                        "corner_ul": "╔",
-                        "corner_ur": "╗",
-                        "corner_ll": "╚",
-                        "corner_lr": "╝",
-                        "tee_up": "╩",
-                        "tee_down": "╦",
-                        "tee_left": "╣",
-                        "tee_right": "╠",
-                        "cross": "╬",
-                    }
-                )
+        defaults: Dict[str, str] = dict(
+            edge_glyph_preset_table(self.edge_glyph_preset, bool(self.use_ascii))
+        )
         if self.edge_arrow_style == "unicode" and not self.use_ascii:
             defaults.update(
                 {

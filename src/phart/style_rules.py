@@ -13,6 +13,7 @@ SUPPORTED_SET_KEYS: Dict[str, set[str]] = {
     "node": {"color", "prefix", "suffix", "node_style"},
     "edge": {
         "color",
+        "preset",
         "arrow_up",
         "arrow_down",
         "arrow_left",
@@ -452,6 +453,16 @@ def _validate_set_values_for_target(target: str, set_values: Dict[str, str]) -> 
             raise ValueError(
                 f"Invalid node_style '{set_values['node_style']}'. Valid: {valid}"
             )
+    if target == "edge" and "preset" in set_values:
+        from .styles import EDGE_GLYPH_PRESETS
+
+        preset = str(set_values["preset"]).strip().lower()
+        if preset not in EDGE_GLYPH_PRESETS:
+            raise ValueError(
+                f"Invalid edge preset '{set_values['preset']}'. "
+                f"Valid: {', '.join(EDGE_GLYPH_PRESETS)}"
+            )
+        set_values["preset"] = preset
     if target == "edge":
         for key in sorted(_EDGE_GLYPH_KEYS):
             if key not in set_values:

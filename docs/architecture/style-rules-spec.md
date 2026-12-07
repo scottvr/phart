@@ -54,7 +54,7 @@ Supported targets:
 Supported `set` keys:
 
 - `node`: `color`, `prefix`, `suffix`, `node_style`
-- `edge`: `color` plus edge glyph keys (`arrow_*`, `line_*`, `corner_*`, `tee_*`, `cross`)
+- `edge`: `color` plus edge glyph keys (`arrow_*`, `line_*`, `corner_*`, `tee_*`, `cross`), and `preset` (since 2.3.0)
 - `connector`: `color`, `prefix`, `suffix`
 - `panel_header`: `color`, `prefix`, `suffix`
 
@@ -87,6 +87,20 @@ Example: draw heavy edges with `=`:
 
 ```bash
 phart --style-rule 'edge: weight > 5 -> line_horizontal==' graph.dot
+```
+
+### Edge presets per rule (since 2.3.0)
+
+`preset` selects a whole set of line glyphs for the matching edges: `thick`, `double` or `default`.
+
+- Unicode: `thick` is `━ ┃ ┏ ┓ ┗ ┛ ┣ ┫ ┳ ┻ ╋`, `double` is `═ ║ ╔ ╗ ╚ ╝ ╠ ╣ ╦ ╩ ╬`.
+- ASCII has one heavy level, used by both `thick` and `double`: `=` across, `#` for vertical lines, corners, tees and crossings.
+- `default` gives the edge plain lines even when a global `edge_glyph_preset` is heavy. Arrows keep the global arrow style.
+- Precedence for each glyph: a key the rule sets explicitly (e.g. `line_horizontal=~`), then the rule's `preset`, then the global preset.
+- Where several edges share a segment (a common trunk), the segment can show only one weight. Use `--edge-anchors ports --shared-ports none` to give each edge its own path.
+
+```bash
+phart --style-rule 'edge: weight > 5 -> preset=thick' graph.dot
 ```
 
 ### Attribute references

@@ -25,7 +25,7 @@ from .rendering.ansi import normalize_edge_attr_value as _normalize_edge_attr_va
 from .rendering.ansi import resolve_color_spec as _resolve_color_spec_impl
 from .rendering.ansi import xterm_index_to_hex as _xterm_index_to_hex_impl
 
-from .styles import LayoutOptions, NodeStyle
+from .styles import LayoutOptions, NodeStyle, edge_glyph_preset_table
 from .style_rules import evaluate_style_rule_color, evaluate_style_rule_set
 
 
@@ -208,6 +208,11 @@ class ASCIIRenderer:
         for rule in getattr(self.options, "_compiled_style_rules", []):
             if rule.target != "edge":
                 continue
+            preset = rule.set_values.get("preset")
+            if preset:
+                table = edge_glyph_preset_table(preset, bool(self.options.use_ascii))
+                for key, glyph in table.items():
+                    line_map.setdefault(glyph, set()).update(key_to_dirs[key])
             for key, glyph in rule.set_values.items():
                 rule_dirs = key_to_dirs.get(key)
                 if rule_dirs is None:
@@ -350,9 +355,19 @@ class ASCIIRenderer:
         )
 
     def _edge_style_glyph(self, key: str, fallback: str) -> str:
+        # Precedence: a glyph a rule sets explicitly, then the edge's preset
+        # from a rule, then the global preset (options.get_edge_glyph).
         value = self._active_edge_style_set.get(key)
         if value:
             return value
+        preset = self._active_edge_style_set.get("preset")
+        if preset:
+            table = edge_glyph_preset_table(preset, bool(self.options.use_ascii))
+            if key in table:
+                return table[key]
+            if preset == "default" and not key.startswith("arrow_"):
+                # Plain lines for this edge, even under a global heavy preset.
+                return fallback
         return self.options.get_edge_glyph(key, fallback)
 
     def _edge_arrow_for_direction(self, direction: str) -> str:
