@@ -683,8 +683,9 @@ def parse_args() -> tuple[argparse.Namespace, list[str], set[str], list[str]]:
         choices=["default", "thick", "double"],
         default="default",
         help=(
-            "Global edge line-art preset: default (thin), thick, or double "
-            "(Unicode mode only for thick/double; ASCII falls back to standard glyphs)"
+            "Global edge line-art preset: default (thin), thick, or double. "
+            "ASCII has one heavy set ('=' across, '#' elsewhere) used by both "
+            "thick and double"
         ),
     )
     parser.add_argument(
