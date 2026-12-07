@@ -6,8 +6,8 @@ Release status:
 
 - Current PyPI release: `2.3.0`
 - Previous long-lived PyPI release: `1.1.4`
-- Concise publish notes: [PYPI-RELEASE-NOTES.md](PYPI-RELEASE-NOTES.md)
-- Using phart from Python? Every CLI flag's `LayoutOptions` equivalent: [docs/api-options.md](docs/api-options.md)
+- Concise publish notes: [PYPI-RELEASE-NOTES.md](https://github.com/scottvr/phart/blob/main/PYPI-RELEASE-NOTES.md)
+- Using phart from Python? Every CLI flag's `LayoutOptions` equivalent: [docs/api-options.md](https://github.com/scottvr/phart/blob/main/docs/api-options.md)
 
 ## Quick Start
 
@@ -247,7 +247,7 @@ You can set global edge line-art and arrowhead style without per-glyph mapping:
 phart --edge-glyph-preset thick --edge-arrow-style unicode your_graph.py
 ```
 
-Full style-rule semantics and field reference: [docs/architecture/style-rules-spec.md](./docs/architecture/style-rules-spec.md)
+Full style-rule semantics and field reference: [docs/architecture/style-rules-spec.md](https://github.com/scottvr/phart/blob/main/docs/architecture/style-rules-spec.md)
 
 ## Node decorators can also be driven by style rules:
 
@@ -534,7 +534,7 @@ options:
 
 ---
 
-### [RAINBOW COLORING DEMOS](RAINBOW_COLORING.md)
+### [RAINBOW COLORING DEMOS](https://github.com/scottvr/phart/blob/main/RAINBOW_COLORING.md)
 
 ### NEW Features Feb 2026
 
@@ -866,7 +866,7 @@ phart --output-format svg \
   graph.dot > graph.svg
 ```
 
-See [docs/svg-renderer.md](docs/svg-renderer.md) for details and troubleshooting.
+See [docs/svg-renderer.md](https://github.com/scottvr/phart/blob/main/docs/svg-renderer.md) for details and troubleshooting.
 
 ### DOT Files
 
