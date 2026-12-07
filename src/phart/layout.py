@@ -1360,11 +1360,20 @@ class LayoutManager:
         if len(subset_map) == len(graph.nodes()):
             return subset_map
 
-        layers = self._build_layers_bfs(nx.DiGraph(graph))
+        # No (or incomplete) partition attribute. For a DAG use longest-path
+        # layering, so every node sits below all of its predecessors: BFS
+        # depth put c beside b in a->b->c plus s->c, drawing b->c sideways
+        # (issue #36). Cyclic and undirected graphs keep BFS depth.
         depth_map: Dict[Any, int] = {}
-        for depth, layer in enumerate(layers):
-            for node in layer:
-                depth_map[node] = depth
+        if graph.is_directed() and nx.is_directed_acyclic_graph(graph):
+            for depth, generation in enumerate(nx.topological_generations(graph)):
+                for node in generation:
+                    depth_map[node] = depth
+        else:
+            layers = self._build_layers_bfs(nx.DiGraph(graph))
+            for depth, layer in enumerate(layers):
+                for node in layer:
+                    depth_map[node] = depth
 
         for node in graph.nodes():
             subset_map.setdefault(node, depth_map.get(node, 0))
