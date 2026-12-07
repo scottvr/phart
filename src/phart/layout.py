@@ -1280,7 +1280,9 @@ class LayoutManager:
         self, graph: nx.DiGraph, spacing: int, seed: int = 42
     ) -> Dict[str, Tuple[int, int]]:
         """Fruchterman-Reingold spring layout."""
-        coord_map: Dict[Any, Any] = nx.spring_layout(nx.Graph(graph), seed=seed)
+        coord_map: Dict[Any, Any] = nx.spring_layout(
+            nx.Graph(graph), seed=seed, weight=self.options.layout_weight_attr
+        )
         return self._layout_from_coordinate_map(coord_map, spacing)
 
     def _layout_arf(
@@ -1328,12 +1330,14 @@ class LayoutManager:
         """Kamada-Kawai force-directed layout."""
         try:
             coord_map: Dict[Any, Any] = nx.kamada_kawai_layout(
-                nx.Graph(graph), weight=None
+                nx.Graph(graph), weight=self.options.layout_weight_attr
             )
         except ModuleNotFoundError, ImportError:
             # NetworkX's Kamada-Kawai solver depends on SciPy; fallback keeps
             # the strategy usable in minimal environments.
-            coord_map = nx.spring_layout(nx.Graph(graph), seed=42)
+            coord_map = nx.spring_layout(
+                nx.Graph(graph), seed=42, weight=self.options.layout_weight_attr
+            )
         return self._layout_from_coordinate_map(coord_map, spacing)
 
     def _layout_random(
