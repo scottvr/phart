@@ -1080,7 +1080,7 @@ class TestASCIIRenderer(unittest.TestCase):
         result = ASCIIRenderer.from_dot(
             "digraph { a -> b }", flow_direction="right", use_ascii=True
         ).render()
-        self.assertEqual(result.strip(), "[a]>[b]")
+        self.assertEqual(result.strip(), "[a]->[b]")
 
     def test_renderer_rejects_unknown_keyword(self):
         with self.assertRaises(TypeError):

@@ -1,10 +1,10 @@
 // Directed cycle 0 -> 1 -> 2 -> 3 -> 0.
-// The back edge 3 -> 0 runs up the column through 1 and 2. With the API's
-// default spacing (layer_spacing=2) there is room for one arrowhead between
+// The back edge 3 -> 0 runs up the column through 1 and 2. With
+// layer_spacing=2 (the API default before 2.3.0) there is room for one arrowhead between
 // 0 and 1, so 3 -> 0's '^' replaces 0 -> 1's 'v' and the render reads as
 // 1 -> 0. Reproduce that from the CLI with:
 //   phart --layer-spacing 2 routing_cycle_arrowhead.dot
-// With the CLI's default spacing (3), both arrowheads fit:
+// With the default spacing (3, for both the CLI and the API), both arrowheads fit:
 //   phart routing_cycle_arrowhead.dot
 // The Issue #37 recipe fixes the arrowheads:
 //   phart --bboxes --edge-anchors ports --shared-ports none --hpad 2 routing_cycle_arrowhead.dot

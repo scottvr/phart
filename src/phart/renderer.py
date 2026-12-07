@@ -56,7 +56,7 @@ class ASCIIRenderer:
         Style for node representation
     node_spacing : int, optional (default=4)
         Minimum horizontal space between nodes
-    layer_spacing : int, optional (default=2)
+    layer_spacing : int, optional (default=3)
         Number of lines between layers
 
     Attributes
