@@ -1,3 +1,9 @@
+# PHART 2.3.1 - PyPI Release Notes
+
+Fixes broken links on the PyPI project page. Five links in the README were relative, so on pypi.org they pointed at pages that don't exist: the release notes, the API options page, the style rules spec, the rainbow coloring notes and the SVG renderer docs. They now point at GitHub. No code changes.
+
+A test now fails if the README gets a relative link again, or links to a file in this repository that doesn't exist. [CONTRIBUTING.md](https://github.com/scottvr/phart/blob/main/CONTRIBUTING.md) collects the documentation conventions and the release process.
+
 # PHART 2.3.0 - PyPI Release Notes
 
 This release fixes output that could mislead without saying so (dropped edges, overlapping nodes, ignored options), and adds a way to draw edge weights as line thickness.
