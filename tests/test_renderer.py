@@ -1057,6 +1057,35 @@ class TestASCIIRenderer(unittest.TestCase):
         self.assertIn("v", down)
         self.assertIn("^", up)
 
+    def test_renderer_keywords_are_applied(self):
+        """Keyword arguments used to be dropped whenever options existed (always)."""
+        graph = nx.DiGraph([("a", "b")])
+        renderer = ASCIIRenderer(
+            graph, node_style=NodeStyle.ROUND, node_spacing=9, layer_spacing=6
+        )
+        self.assertEqual(renderer.options.node_style, NodeStyle.ROUND)
+        self.assertEqual(renderer.options.node_spacing, 9)
+        self.assertEqual(renderer.options.layer_spacing, 6)
+
+    def test_renderer_keywords_override_options(self):
+        graph = nx.DiGraph([("a", "b")])
+        base = LayoutOptions(node_spacing=7, layer_spacing=3)
+        renderer = ASCIIRenderer(graph, options=base, layer_spacing=5)
+        self.assertEqual(renderer.options.node_spacing, 7)
+        self.assertEqual(renderer.options.layer_spacing, 5)
+        # The caller's options object is not modified.
+        self.assertEqual(base.layer_spacing, 3)
+
+    def test_renderer_passes_any_layout_option_keyword(self):
+        result = ASCIIRenderer.from_dot(
+            "digraph { a -> b }", flow_direction="right", use_ascii=True
+        ).render()
+        self.assertEqual(result.strip(), "[a]>[b]")
+
+    def test_renderer_rejects_unknown_keyword(self):
+        with self.assertRaises(TypeError):
+            ASCIIRenderer(nx.DiGraph([("a", "b")]), flow_dirction="right")
+
     def test_horizontal_flow_layers_leave_room_for_node_width(self):
         """Left/right flow must space layers by node width, not node height.
 
