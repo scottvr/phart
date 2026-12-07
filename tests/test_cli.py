@@ -1002,6 +1002,22 @@ def main():
         self.assertEqual(exit_code, 0)
         self.assertNotIn("Error", self.stderr.getvalue())
 
+    def test_create_layout_options_with_annotation_flags(self):
+        sys.argv = [
+            "phart",
+            "--annotations",
+            "always",
+            "--hide-annotation",
+            "weight-legend",
+            "--hide-annotation",
+            "other",
+            str(self.test_text_file),
+        ]
+        args, _, explicit_fields, _ = parse_args()
+        options = create_layout_options(args, explicit_fields)
+        self.assertEqual(options.annotations, "always")
+        self.assertEqual(options.hidden_annotations, ("weight_legend", "other"))
+
     def test_create_layout_options_with_style_rule(self):
         sys.argv = [
             "phart",

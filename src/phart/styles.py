@@ -270,6 +270,10 @@ class LayoutOptions:
     )  # attr mode rules: {"attr_name": {"attr_value": "color_spec"}}
     style_rules: List[Dict[str, Any]] = field(default_factory=list)
     edge_glyph_preset: str = field(default="default")  # default, thick, or double
+    # Notes phart adds to the diagram so it doesn't mislead (see annotations.py):
+    # auto (only when information would otherwise be lost), always, or none.
+    annotations: str = field(default="auto")
+    hidden_annotations: Tuple[str, ...] = field(default_factory=tuple)
     edge_arrow_style: str = field(default="ascii")  # ascii or unicode
     color_nodes: bool = field(default=True)
     whitespace_mode: str = field(
@@ -481,6 +485,15 @@ class LayoutOptions:
             raise ValueError(
                 "edge_color_mode must be one of: target, source, path, attr"
             )
+        from .annotations import ANNOTATION_MODES, normalize_hidden_kinds
+
+        self.annotations = str(self.annotations).strip().lower()
+        if self.annotations not in ANNOTATION_MODES:
+            raise ValueError(
+                f"annotations must be one of: {', '.join(ANNOTATION_MODES)} "
+                f"(got '{self.annotations}')"
+            )
+        self.hidden_annotations = normalize_hidden_kinds(self.hidden_annotations)
         if isinstance(self.edge_glyph_preset, str):
             self.edge_glyph_preset = self.edge_glyph_preset.strip().lower()
         if self.edge_glyph_preset not in EDGE_GLYPH_PRESETS:
