@@ -89,6 +89,9 @@ CLI_LAYOUT_FIELD_MAP = {
     "--collision-color": {"edge_conflict_color"},
     "--edge-glyph-preset": {"edge_glyph_preset"},
     "--annotations": {"annotations"},
+    "--edge-weight": {"edge_weight_attr"},
+    "--edge-weight-scale": {"edge_weight_scale"},
+    "--edge-weight-thresholds": {"edge_weight_thresholds"},
     "--hide-annotation": {"hidden_annotations"},
     "--edge-arrow-style": {"edge_arrow_style"},
     "--edge-color-rule": {"edge_color_rules"},
@@ -691,6 +694,33 @@ def parse_args() -> tuple[argparse.Namespace, list[str], set[str], list[str]]:
         ),
     )
     parser.add_argument(
+        "--edge-weight",
+        metavar="ATTR",
+        type=str,
+        default=None,
+        help=(
+            "Draw edges heavier by this numeric edge attribute (e.g. weight). "
+            "Unicode has three line levels, ASCII two; when there are more "
+            "distinct values than levels they are binned and a legend is shown"
+        ),
+    )
+    parser.add_argument(
+        "--edge-weight-scale",
+        choices=["rank", "log", "linear"],
+        default="rank",
+        help=(
+            "How --edge-weight bins values: rank splits the sorted distinct "
+            "values evenly (default), log and linear split the value range"
+        ),
+    )
+    parser.add_argument(
+        "--edge-weight-thresholds",
+        metavar="N,N",
+        type=str,
+        default=None,
+        help="Explicit bin boundaries for --edge-weight, e.g. 10,100 (overrides the scale)",
+    )
+    parser.add_argument(
         "--annotations",
         choices=["auto", "always", "none"],
         default="auto",
@@ -1122,6 +1152,9 @@ def create_layout_options(
         style_rules=style_rules,
         edge_glyph_preset=args.edge_glyph_preset,
         annotations=args.annotations,
+        edge_weight_attr=args.edge_weight,
+        edge_weight_scale=args.edge_weight_scale,
+        edge_weight_thresholds=args.edge_weight_thresholds,
         hidden_annotations=tuple(args.hide_annotation),
         edge_arrow_style=args.edge_arrow_style,
         color_nodes=color_nodes,

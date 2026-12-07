@@ -1018,6 +1018,23 @@ def main():
         self.assertEqual(options.annotations, "always")
         self.assertEqual(options.hidden_annotations, ("weight_legend", "other"))
 
+    def test_create_layout_options_with_edge_weight_flags(self):
+        sys.argv = [
+            "phart",
+            "--edge-weight",
+            "weight",
+            "--edge-weight-scale",
+            "log",
+            "--edge-weight-thresholds",
+            "10,100",
+            str(self.test_text_file),
+        ]
+        args, _, explicit_fields, _ = parse_args()
+        options = create_layout_options(args, explicit_fields)
+        self.assertEqual(options.edge_weight_attr, "weight")
+        self.assertEqual(options.edge_weight_scale, "log")
+        self.assertEqual(options.edge_weight_thresholds, (10.0, 100.0))
+
     def test_create_layout_options_with_style_rule(self):
         sys.argv = [
             "phart",

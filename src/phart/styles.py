@@ -273,6 +273,11 @@ class LayoutOptions:
     # Notes phart adds to the diagram so it doesn't mislead (see annotations.py):
     # auto (only when information would otherwise be lost), always, or none.
     annotations: str = field(default="auto")
+    # Draw edges heavier by an edge attribute's value (see edge_weights.py).
+    # None (default): off. Separate from layout_weight_attr (placement).
+    edge_weight_attr: Optional[str] = field(default=None)
+    edge_weight_scale: str = field(default="rank")  # rank, log, or linear
+    edge_weight_thresholds: Optional[Tuple[float, ...]] = field(default=None)
     hidden_annotations: Tuple[str, ...] = field(default_factory=tuple)
     edge_arrow_style: str = field(default="ascii")  # ascii or unicode
     color_nodes: bool = field(default=True)
@@ -494,6 +499,29 @@ class LayoutOptions:
                 f"(got '{self.annotations}')"
             )
         self.hidden_annotations = normalize_hidden_kinds(self.hidden_annotations)
+
+        from .edge_weights import EDGE_WEIGHT_SCALES
+
+        if self.edge_weight_attr is not None:
+            self.edge_weight_attr = str(self.edge_weight_attr).strip() or None
+        self.edge_weight_scale = str(self.edge_weight_scale).strip().lower()
+        if self.edge_weight_scale not in EDGE_WEIGHT_SCALES:
+            raise ValueError(
+                f"edge_weight_scale must be one of: {', '.join(EDGE_WEIGHT_SCALES)} "
+                f"(got '{self.edge_weight_scale}')"
+            )
+        if self.edge_weight_thresholds is not None:
+            raw: Any = self.edge_weight_thresholds
+            if isinstance(raw, str):
+                raw = [part for part in raw.split(",") if part.strip()]
+            try:
+                self.edge_weight_thresholds = tuple(sorted(float(t) for t in raw))
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    "edge_weight_thresholds must be numbers, e.g. (10, 100) or '10,100'"
+                ) from exc
+            if not self.edge_weight_thresholds:
+                self.edge_weight_thresholds = None
         if isinstance(self.edge_glyph_preset, str):
             self.edge_glyph_preset = self.edge_glyph_preset.strip().lower()
         if self.edge_glyph_preset not in EDGE_GLYPH_PRESETS:

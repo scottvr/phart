@@ -26,6 +26,7 @@ from .rendering.ansi import resolve_color_spec as _resolve_color_spec_impl
 from .rendering.ansi import xterm_index_to_hex as _xterm_index_to_hex_impl
 
 from .annotations import Annotation, annotation_lines, visible_annotations
+from .edge_weights import WeightMapping, legend_text, map_edge_weights
 from .styles import LayoutOptions, NodeStyle, edge_glyph_preset_table
 from .style_rules import evaluate_style_rule_color, evaluate_style_rule_set
 
@@ -206,6 +207,11 @@ class ASCIIRenderer:
             }
             glyph = self.options.get_edge_glyph(key, fallback_map[key])
             line_map.setdefault(glyph, set()).update(preset_dirs)
+        if self.options.edge_weight_attr:
+            for preset in ("thick", "double"):
+                table = edge_glyph_preset_table(preset, bool(self.options.use_ascii))
+                for key, glyph in table.items():
+                    line_map.setdefault(glyph, set()).update(key_to_dirs[key])
         for rule in getattr(self.options, "_compiled_style_rules", []):
             if rule.target != "edge":
                 continue
@@ -341,6 +347,31 @@ class ASCIIRenderer:
         edge_style = self._resolve_effective_edge_style_set(start, end)
         return edge_style.get("color")
 
+    def _edge_weight_mapping(self) -> Optional[WeightMapping]:
+        attr = self.options.edge_weight_attr
+        if not attr:
+            return None
+        key = (
+            attr,
+            bool(self.options.use_ascii),
+            self.options.edge_weight_scale,
+            self.options.edge_weight_thresholds,
+            self.graph.number_of_edges(),
+        )
+        cached = getattr(self, "_edge_weight_cache", None)
+        if cached is not None and cached[0] == key:
+            cached_mapping: WeightMapping = cached[1]
+            return cached_mapping
+        mapping = map_edge_weights(
+            self.graph,
+            attr,
+            use_ascii=bool(self.options.use_ascii),
+            scale=self.options.edge_weight_scale,
+            thresholds=self.options.edge_weight_thresholds,
+        )
+        self._edge_weight_cache = (key, mapping)
+        return mapping
+
     def _resolve_effective_edge_style_set(self, start: Any, end: Any) -> Dict[str, str]:
         edge_data = self.graph.get_edge_data(start, end) or {}
         context = {
@@ -349,11 +380,23 @@ class ASCIIRenderer:
             "u": self.graph.nodes.get(start, {}),
             "v": self.graph.nodes.get(end, {}),
         }
-        return evaluate_style_rule_set(
-            getattr(self.options, "_compiled_style_rules", []),
-            "edge",
-            context,
+        style_set: Dict[str, str] = {}
+        mapping = self._edge_weight_mapping()
+        if mapping is not None:
+            level = mapping.edge_level.get((start, end))
+            if level is None and not self.graph.is_directed():
+                level = mapping.edge_level.get((end, start))
+            if level is not None:
+                style_set["preset"] = mapping.levels[level]
+        # Explicit style rules win over the weight-based preset.
+        style_set.update(
+            evaluate_style_rule_set(
+                getattr(self.options, "_compiled_style_rules", []),
+                "edge",
+                context,
+            )
         )
+        return style_set
 
     def _edge_style_glyph(self, key: str, fallback: str) -> str:
         # Precedence: a glyph a rule sets explicitly, then the edge's preset
@@ -2309,7 +2352,22 @@ class ASCIIRenderer:
         Computed from the graph and options, not from render state, so it
         is the same whichever output format is produced.
         """
-        return []
+        annotations: List[Annotation] = []
+        mapping = self._edge_weight_mapping()
+        if mapping is not None and mapping.bins:
+            annotations.append(
+                Annotation(
+                    kind="weight_legend",
+                    text=legend_text(
+                        mapping,
+                        str(self.options.edge_weight_attr),
+                        use_ascii=bool(self.options.use_ascii),
+                    ),
+                    # Needed when one thickness stands for several weights.
+                    needed=mapping.merges_values,
+                )
+            )
+        return annotations
 
     @property
     def annotations(self) -> List[Annotation]:
@@ -2694,6 +2752,9 @@ def merge_layout_options(
         "edge_glyph_preset",
         "annotations",
         "hidden_annotations",
+        "edge_weight_attr",
+        "edge_weight_scale",
+        "edge_weight_thresholds",
         "edge_arrow_style",
         "color_nodes",
         "node_color",

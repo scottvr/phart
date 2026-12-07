@@ -127,6 +127,35 @@ Notes:
 
 The Python API equivalent is `LayoutOptions(bboxes=True, node_label_max_width=24)`.
 
+## Edge Weights as Line Thickness (2.3.0)
+
+`--edge-weight ATTR` (API: `edge_weight_attr`) draws edges heavier by a numeric edge attribute. Unicode has three line levels (`─`, `━`, `═`) and ASCII two (`-`/`|`, `=`/`#`):
+
+```
+$ phart --flow right --edge-weight weight chain.dot
+[a]─>[b]━>[c]═>[d]
+```
+
+When there are more distinct values than levels, phart bins them and adds a legend, because one thickness now stands for several weights:
+
+```
+══ 1000   ━━ 10–100   ── 0–1   (edge weight)
+```
+
+- `--edge-weight-scale rank` (default) splits the sorted distinct values evenly; `log` and `linear` split the value range.
+- `--edge-weight-thresholds 10,100` sets the bin boundaries yourself.
+- Style rules still win: `--style-rule 'edge: weight > 5 -> preset=thick'` (or `preset=default` to keep one edge plain).
+- Edges that share a segment can show only one weight there; `--edge-anchors ports --shared-ports none` gives each edge its own path.
+- Weights never move nodes. To let spring/kamada-kawai layouts use them for placement, pass `--layout-weight ATTR` (API: `layout_weight_attr`).
+
+### Annotations
+
+The legend is an *annotation*: a note phart adds to the diagram so it doesn't mislead. Annotations are printed with the drawing (and in SVG/HTML output), never on stderr.
+
+- `--annotations auto` (default) shows them only when information would otherwise be lost; `always` shows them all; `none` shows none.
+- `--hide-annotation weight-legend` hides one kind (repeatable).
+- API: `LayoutOptions(annotations=..., hidden_annotations=(...))`; `renderer.annotations` lists them all, whatever the settings.
+
 ## Text Pagination
 
 Pagination is available for `--output-format text` and is useful for wide/tall renders:
