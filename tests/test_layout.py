@@ -573,6 +573,7 @@ class TestLayoutManager(unittest.TestCase):
                 partition_order="size",
                 node_spacing=4,
                 use_ascii=True,
+                layer_spacing=2,  # coordinates below assume this
             ),
         )
         positions, _, _ = manager.calculate_layout()
@@ -662,6 +663,7 @@ class TestLayoutManager(unittest.TestCase):
                 target_canvas_height=3,
                 partition_affinity_strength=0,
                 use_ascii=True,
+                layer_spacing=2,  # coordinates below assume this
             ),
         )
         no_affinity.calculate_layout()
@@ -679,6 +681,7 @@ class TestLayoutManager(unittest.TestCase):
                 target_canvas_height=3,
                 partition_affinity_strength=1,
                 use_ascii=True,
+                layer_spacing=2,  # coordinates below assume this
             ),
         )
         affinity.calculate_layout()

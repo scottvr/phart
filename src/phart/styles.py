@@ -107,7 +107,7 @@ class LayoutOptions:
     # Core parameters (existing)
     node_spacing: int = field(default=4)
     margin: int = field(default=1)
-    layer_spacing: int = field(default=2)
+    layer_spacing: int = field(default=3)
     node_style: Union[NodeStyle, str, None] = None
     show_arrows: bool = True
     use_ascii: Optional[bool] = None
