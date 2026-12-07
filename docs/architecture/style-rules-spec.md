@@ -63,6 +63,7 @@ Supported `set` keys:
 ### Operators
 
 - Comparison: `==`, `!=`
+- Relational (numeric): `<`, `<=`, `>`, `>=` (since 2.3.0)
 - Membership: `in`, `not in`
 - Boolean: `and`, `or`, `not`
 - Parentheses: `(`, `)`
@@ -74,6 +75,19 @@ Supported `set` keys:
 - Booleans: `true`, `false`
 - Null: `null`
 - Lists: `["A", "B", "C"]`
+
+### Numeric comparison (since 2.3.0)
+
+- Attributes read from DOT or GraphML are strings, so numeric strings compare as numbers: `weight > 5` matches `weight="10"`.
+- `<`, `<=`, `>`, `>=` are numeric only. A missing, boolean or non-numeric value never matches; it is not an error.
+- `==` and `!=` compare numerically when one side is a number literal, so `weight == 7` matches `weight="7"` and `weight="7.0"`. Two strings still compare as case-insensitive strings (`"05" != "5"`).
+- On the command line, put a space after `>` when the right side is negative (`weight > -1`): `>-` followed by a digit is read as the rule's `->` separator.
+
+Example: draw heavy edges with `=`:
+
+```bash
+phart --style-rule 'edge: weight > 5 -> line_horizontal==' graph.dot
+```
 
 ### Attribute references
 
