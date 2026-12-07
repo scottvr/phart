@@ -22,8 +22,12 @@ def apply_padding_char(text: str, *, padding_char: str) -> str:
 
 
 def normalized_canvas_rows(renderer: ASCIIRenderer) -> List[str]:
-    width = max((len(row) for row in renderer.canvas), default=0)
-    return ["".join(row).ljust(width) for row in renderer.canvas]
+    rows = ["".join(row) for row in renderer.canvas]
+    annotation_rows = renderer._visible_annotation_lines()
+    if annotation_rows:
+        rows = rows + [""] + annotation_rows
+    width = max((len(row) for row in rows), default=0)
+    return [row.ljust(width) for row in rows]
 
 
 def render_ditaa(renderer: ASCIIRenderer, *, wrap_plantuml: bool = False) -> str:

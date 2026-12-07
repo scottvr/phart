@@ -88,6 +88,8 @@ CLI_LAYOUT_FIELD_MAP = {
     "--subgraph-color": {"subgraph_color"},
     "--collision-color": {"edge_conflict_color"},
     "--edge-glyph-preset": {"edge_glyph_preset"},
+    "--annotations": {"annotations"},
+    "--hide-annotation": {"hidden_annotations"},
     "--edge-arrow-style": {"edge_arrow_style"},
     "--edge-color-rule": {"edge_color_rules"},
     "--style-rule": {"style_rules"},
@@ -689,6 +691,24 @@ def parse_args() -> tuple[argparse.Namespace, list[str], set[str], list[str]]:
         ),
     )
     parser.add_argument(
+        "--annotations",
+        choices=["auto", "always", "none"],
+        default="auto",
+        help=(
+            "Notes phart adds to the diagram (e.g. a legend) so it doesn't "
+            "mislead: auto shows them only when information would otherwise be "
+            "lost, always shows them all, none shows none. Errors and warnings "
+            "on stderr are not affected (default: auto)"
+        ),
+    )
+    parser.add_argument(
+        "--hide-annotation",
+        metavar="KIND",
+        action="append",
+        default=[],
+        help="Hide one kind of annotation (e.g. weight-legend). Repeatable.",
+    )
+    parser.add_argument(
         "--edge-arrow-style",
         choices=["ascii", "unicode"],
         default="ascii",
@@ -1101,6 +1121,8 @@ def create_layout_options(
         edge_color_rules=edge_color_rules,
         style_rules=style_rules,
         edge_glyph_preset=args.edge_glyph_preset,
+        annotations=args.annotations,
+        hidden_annotations=tuple(args.hide_annotation),
         edge_arrow_style=args.edge_arrow_style,
         color_nodes=color_nodes,
         node_color=args.node_color,

@@ -25,6 +25,7 @@ from .rendering.ansi import normalize_edge_attr_value as _normalize_edge_attr_va
 from .rendering.ansi import resolve_color_spec as _resolve_color_spec_impl
 from .rendering.ansi import xterm_index_to_hex as _xterm_index_to_hex_impl
 
+from .annotations import Annotation, annotation_lines, visible_annotations
 from .styles import LayoutOptions, NodeStyle, edge_glyph_preset_table
 from .style_rules import evaluate_style_rule_color, evaluate_style_rule_set
 
@@ -2290,13 +2291,45 @@ class ASCIIRenderer:
 
         plan = self.layout_manager.partition_plan
         if self.options.constrained and plan is not None and len(plan.partitions) > 1:
-            return self._render_constrained_panels(markdown_safe=markdown_safe)
+            return self._with_annotations(
+                self._render_constrained_panels(markdown_safe=markdown_safe)
+            )
 
-        return self._render_single_canvas(
-            print_config=print_config,
-            markdown_safe=markdown_safe,
-            precomputed_layout=layout,
+        return self._with_annotations(
+            self._render_single_canvas(
+                print_config=print_config,
+                markdown_safe=markdown_safe,
+                precomputed_layout=layout,
+            )
         )
+
+    def _collect_annotations(self) -> List[Annotation]:
+        """Every annotation this graph and these options call for.
+
+        Computed from the graph and options, not from render state, so it
+        is the same whichever output format is produced.
+        """
+        return []
+
+    @property
+    def annotations(self) -> List[Annotation]:
+        """All annotations, whatever the annotations/hidden_annotations settings."""
+        return self._collect_annotations()
+
+    def _visible_annotation_lines(self) -> List[str]:
+        return annotation_lines(
+            visible_annotations(
+                self._collect_annotations(),
+                self.options.annotations,
+                self.options.hidden_annotations,
+            )
+        )
+
+    def _with_annotations(self, text: str) -> str:
+        lines = self._visible_annotation_lines()
+        if not lines:
+            return text
+        return text.rstrip("\n") + "\n\n" + "\n".join(lines) + "\n"
 
     def draw(self, file: Optional[TextIO] = None) -> None:
         """
@@ -2659,6 +2692,8 @@ def merge_layout_options(
         "edge_color_rules",
         "style_rules",
         "edge_glyph_preset",
+        "annotations",
+        "hidden_annotations",
         "edge_arrow_style",
         "color_nodes",
         "node_color",
