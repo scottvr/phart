@@ -1057,6 +1057,18 @@ class TestASCIIRenderer(unittest.TestCase):
         self.assertIn("v", down)
         self.assertIn("^", up)
 
+    def test_write_to_file_method_still_works(self):
+        """renderer.write_to_file() was removed in 1.5 by accident; 1.x code uses it."""
+        import os
+        import tempfile
+
+        renderer = ASCIIRenderer(nx.DiGraph([("a", "b")]), use_ascii=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "out.txt")
+            renderer.write_to_file(path)
+            with open(path, encoding="utf-8") as handle:
+                self.assertEqual(handle.read(), renderer.render())
+
     def test_renderer_keywords_are_applied(self):
         """Keyword arguments used to be dropped whenever options existed (always)."""
         graph = nx.DiGraph([("a", "b")])
