@@ -1,0 +1,12 @@
+
+Circular Dependencies:
+
+             [package_a]
+           ┌──────↑───────┐
+           ↓      │       ↓
+      [package_b] │  [requests]
+    ┌──────┴──────┼───────┴─────┐
+    ↓             ↓             ↓
+[certifi]    [package_c]    [urllib3]
+
+
