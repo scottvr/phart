@@ -2492,6 +2492,8 @@ class ASCIIRenderer:
         font_path: Optional[str] = None,
         fg_color: str = "#111111",
         bg_color: str = "#ffffff",
+        cell_aspect: Optional[float] = None,
+        line_height: Optional[float] = None,
     ) -> str:
         from .rendering.output import render_svg as render_svg_impl
 
@@ -2503,26 +2505,8 @@ class ASCIIRenderer:
             font_path=font_path,
             fg_color=fg_color,
             bg_color=bg_color,
-        )
-
-    def _append_svg_glyph_paths(
-        self,
-        *,
-        lines: List[str],
-        rows: List[str],
-        cell_px: int,
-        font_family: str,
-        font_path: Optional[str],
-        fg_color: str,
-    ) -> None:
-        svg_mod.append_svg_glyph_paths(
-            lines=lines,
-            rows=rows,
-            cell_px=cell_px,
-            font_family=font_family,
-            font_path=font_path,
-            fg_color=fg_color,
-            color_canvas=self._color_canvas,
+            cell_aspect=cell_aspect,
+            line_height=line_height,
         )
 
     @staticmethod

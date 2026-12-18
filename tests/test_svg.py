@@ -1,4 +1,4 @@
-"""SVG output: glyph-path mode must keep the colours text mode draws."""
+"""SVG output: cell geometry, and glyph-path mode keeping text mode's colours."""
 
 import re
 import tempfile
@@ -11,6 +11,7 @@ from phart import ASCIIRenderer
 from phart.core.contracts import OutputRenderConfig
 from phart.io.output.captured_text import render_captured_text
 from phart.layout import LayoutOptions
+from phart.rendering.output import normalized_canvas_rows
 from phart.styles import NodeStyle
 
 try:
@@ -18,6 +19,11 @@ try:
     from fontTools.pens.ttGlyphPen import TTGlyphPen  # type: ignore
 except ImportError:  # pragma: no cover - fonttools ships with phart[test]
     FontBuilder = None
+
+DATA = Path(__file__).parent / "data"
+_SIZE_RE = re.compile(r'<svg [^>]*width="([\d.]+)" height="([\d.]+)"')
+_TEXT_XY_RE = re.compile(r'<text x="([\d.]+)" y="([\d.]+)"')
+_PATH_T_RE = re.compile(r"translate\(([-\d.]+) ([-\d.]+)\)")
 
 _FILL_RE = re.compile(r'<(?:text|path)\b[^>]*\bfill="(#[0-9a-fA-F]{6})"')
 
@@ -114,6 +120,108 @@ class TestSvgPathModeColors(unittest.TestCase):
         self.assertTrue(path_svg.rstrip().endswith("</svg>"))
         self.assertIn("#ef8a17", _glyph_colors(text_svg))
         self.assertEqual(_glyph_colors(path_svg), _glyph_colors(text_svg))
+
+
+def _size(svg: str) -> tuple:
+    match = _SIZE_RE.search(svg)
+    assert match, svg[:200]
+    return float(match.group(1)), float(match.group(2))
+
+
+def _grid_size(renderer: ASCIIRenderer) -> tuple:
+    """Columns and rows of the character grid the SVG is drawn from."""
+    renderer._render_single_canvas()
+    rows = normalized_canvas_rows(renderer)
+    return max(len(row) for row in rows), len(rows)
+
+
+def _square_cells_graph() -> ASCIIRenderer:
+    # The graph and options tests/data/svg_square_cells.svg was made with (2.3.2 code).
+    graph = nx.DiGraph([("a", "b"), ("a", "c")])
+    return ASCIIRenderer(
+        graph,
+        options=LayoutOptions(
+            use_ascii=False, ansi_colors=True, edge_color_mode="source", bboxes=True
+        ),
+    )
+
+
+class TestSvgCellGeometry(unittest.TestCase):
+    def setUp(self) -> None:
+        self.renderer = _square_cells_graph()
+        self.columns, self.rows = _grid_size(self.renderer)
+
+    def test_text_mode_cells_are_font_shaped(self) -> None:
+        svg = self.renderer.render_svg(cell_px=20)
+        self.assertEqual(_size(svg), (self.columns * 12.0, self.rows * 22.5))
+        xs = sorted({float(x) for x, _ in _TEXT_XY_RE.findall(svg)})
+        # Character centres sit on a 12px (0.6 x 20) grid.
+        for x in xs:
+            self.assertAlmostEqual((x - 6.0) / 12.0, round((x - 6.0) / 12.0))
+
+    def test_cell_shape_can_be_set(self) -> None:
+        svg = self.renderer.render_svg(cell_px=20, cell_aspect=0.5, line_height=1.5)
+        self.assertEqual(_size(svg), (self.columns * 10.0, self.rows * 30.0))
+
+    def test_square_cells_reproduce_the_old_output(self) -> None:
+        expected = (DATA / "svg_square_cells.svg").read_text(encoding="utf-8")
+        svg = self.renderer.render_svg(
+            cell_px=10,
+            bg_color="#000000",
+            fg_color="#eeeeee",
+            cell_aspect=1.0,
+            line_height=1.0,
+        )
+        self.assertEqual(svg, expected)
+
+    def test_captured_output_uses_the_same_geometry(self) -> None:
+        raw = self.renderer.render()
+        config = OutputRenderConfig(
+            output_format="svg", svg_cell_aspect=1.0, svg_line_height=1.0
+        )
+        square_w, square_h = _size(render_captured_text(raw, config=config))
+        default = render_captured_text(raw, config=OutputRenderConfig("svg"))
+        # Same grid; cells 0.6 wide and 1.125 tall instead of square.
+        self.assertEqual(_size(default), (square_w * 0.6, square_h * 1.125))
+
+
+@unittest.skipIf(FontBuilder is None, "fonttools is required for SVG path mode")
+class TestSvgPathModeGeometry(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.font_path = str(Path(self._tmp.name) / "box.ttf")
+        _write_box_font(Path(self.font_path))
+        self.renderer = _square_cells_graph()
+        self.columns, self.rows = _grid_size(self.renderer)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_cells_follow_the_font(self) -> None:
+        # The test font is 0.6 em wide and its line glyph 0.7 em tall.
+        svg = self.renderer.render_svg(
+            cell_px=20, text_mode="path", font_path=self.font_path
+        )
+        self.assertEqual(_size(svg), (self.columns * 12.0, self.rows * 14.0))
+        # Every glyph in a row shares the row's baseline.
+        baselines = sorted({float(ty) for _, ty in _PATH_T_RE.findall(svg)})
+        for ty in baselines:
+            self.assertAlmostEqual((ty - 14.0) / 14.0, round((ty - 14.0) / 14.0))
+
+    def test_cell_shape_overrides_the_font(self) -> None:
+        svg = self.renderer.render_svg(
+            cell_px=20,
+            text_mode="path",
+            font_path=self.font_path,
+            cell_aspect=1.0,
+            line_height=1.0,
+        )
+        self.assertEqual(_size(svg), (self.columns * 20.0, self.rows * 20.0))
+
+    def test_svg_names_the_font_without_its_directory(self) -> None:
+        svg = self.renderer.render_svg(text_mode="path", font_path=self.font_path)
+        self.assertIn('data-svg-font="box.ttf"', svg)
+        self.assertNotIn(self._tmp.name, svg)
 
 
 if __name__ == "__main__":

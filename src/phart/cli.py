@@ -787,7 +787,29 @@ def parse_args() -> tuple[argparse.Namespace, list[str], set[str], list[str]]:
         "--svg-cell-size",
         type=int,
         default=12,
-        help="Cell size in pixels for SVG output (default: 12)",
+        help=(
+            "Font size in pixels for SVG output (default: 12). Each character "
+            "cell is this times --svg-cell-aspect wide and --svg-line-height tall."
+        ),
+    )
+    parser.add_argument(
+        "--svg-cell-aspect",
+        type=float,
+        default=None,
+        help=(
+            "SVG character cell width as a fraction of the font size (default: "
+            "0.6, or the font's own in path mode). 1.0 with --svg-line-height 1.0 "
+            "gives the square cells phart used before 2.5.0."
+        ),
+    )
+    parser.add_argument(
+        "--svg-line-height",
+        type=float,
+        default=None,
+        help=(
+            "SVG row height as a multiple of the font size (default: 1.125, or "
+            "what the font's line glyphs need in path mode)."
+        ),
     )
     parser.add_argument(
         "--svg-font-family",
@@ -1188,6 +1210,8 @@ def main() -> Optional[int]:
             svg_font_path=args.svg_font_path,
             svg_fg=args.svg_fg,
             svg_bg=args.svg_bg,
+            svg_cell_aspect=args.svg_cell_aspect,
+            svg_line_height=args.svg_line_height,
             markdown_safe_text=markdown_safe_text,
         )
         renderer_output_config = RendererOutputConfig(
@@ -1198,6 +1222,8 @@ def main() -> Optional[int]:
             svg_font_path=args.svg_font_path,
             svg_fg=args.svg_fg,
             svg_bg=args.svg_bg,
+            svg_cell_aspect=args.svg_cell_aspect,
+            svg_line_height=args.svg_line_height,
             markdown_safe_text=markdown_safe_text,
         )
         paginate_width: Optional[int] = None

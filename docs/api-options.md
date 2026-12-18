@@ -123,3 +123,5 @@ Output format, file and paging flags (`--output-format`, `--output`, `--paginate
 | `--svg-font-path` | `render_svg(font_path=...)` |
 | `--svg-fg` | `render_svg(fg_color=...)`, `render_html(fg_color=...)`, `render_latex_markdown(fg_color=...)` |
 | `--svg-bg` | `render_svg(bg_color=...)`, `render_html(bg_color=...)` |
+| `--svg-cell-aspect` | `render_svg(cell_aspect=...)` |
+| `--svg-line-height` | `render_svg(line_height=...)` |

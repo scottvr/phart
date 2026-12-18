@@ -1,102 +1,234 @@
-"""ASCIIRenderer helper for svg-related functiosn."""
+"""SVG output: the rendered character grid as an SVG document."""
 
 from __future__ import annotations
 
 import os
 from html import escape as html_escape
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple, cast
-
-if TYPE_CHECKING:
-    from phart.renderer import ASCIIRenderer
+from typing import Any, Dict, List, Optional, Sequence, Tuple, cast
 
 from phart.rendering.ansi import ansi_to_hex
 
 
-def append_svg_glyph_paths(
-    lines: List[str],
-    rows: List[str],
-    cell_px: int,
-    font_family: str,
-    font_path: Optional[str],
-    fg_color: str,
-    color_canvas: Optional[Sequence[Sequence[Optional[str]]]] = None,
-) -> None:
-    """Append one SVG ``<path>`` per non-space cell of ``rows``.
+# Text mode draws with the viewer's font, so these suit the common ones:
+# monospace fonts are 0.6 em wide, and the vertical line glyph is at least
+# 1.125 em tall in Menlo, DejaVu Sans Mono and Courier New, so rows of that
+# height keep lines joined. (Monaco's is 0.85 em: use path mode with it.)
+TEXT_CELL_ASPECT = 0.6
+TEXT_LINE_HEIGHT = 1.125
 
-    ``color_canvas`` holds the ANSI escape (or ``""``/``None``) for each cell, as in
-    ``ASCIIRenderer._color_canvas``; cells with a colour are filled with it,
-    others with ``fg_color``.
+
+def _cell_fill(
+    color_canvas: Optional[Sequence[Sequence[Optional[str]]]],
+    x: int,
+    y: int,
+    fg_color: str,
+) -> str:
+    if color_canvas is not None and y < len(color_canvas) and x < len(color_canvas[y]):
+        ansi = color_canvas[y][x]
+        parsed = ansi_to_hex(ansi) if ansi else None
+        if parsed:
+            return parsed
+    return fg_color
+
+
+def svg_document(
+    rows: List[str],
+    color_canvas: Optional[Sequence[Sequence[Optional[str]]]],
+    *,
+    cell_px: int = 12,
+    font_family: str = "monospace",
+    text_mode: str = "text",
+    font_path: Optional[str] = None,
+    fg_color: str = "#111111",
+    bg_color: str = "#ffffff",
+    cell_aspect: Optional[float] = None,
+    line_height: Optional[float] = None,
+) -> str:
+    """An SVG document drawing ``rows`` of text on a character grid.
+
+    ``cell_px`` is the font size. Each cell is ``cell_px * cell_aspect`` wide
+    and ``cell_px * line_height`` tall, so characters sit as they would in a
+    terminal. ``None`` means: in text mode 0.6 and 1.125; in path mode, the
+    font's own character width and the height its box-drawing glyphs need
+    to join. In text mode, ``cell_aspect=1.0, line_height=1.0`` reproduces
+    the square cells phart used before 2.5.0 exactly.
     """
+    if text_mode not in ("text", "path"):
+        raise ValueError("text_mode must be one of: text, path")
+
+    font: Optional[GlyphFont] = None
+    if text_mode == "path":
+        font = GlyphFont.load(font_family=font_family, font_path=font_path)
     try:
+        if font is not None:
+            aspect = cell_aspect if cell_aspect is not None else font.cell_aspect
+            height = line_height if line_height is not None else font.line_height
+        else:
+            aspect = cell_aspect if cell_aspect is not None else TEXT_CELL_ASPECT
+            height = line_height if line_height is not None else TEXT_LINE_HEIGHT
+        cell_w = cell_px * aspect
+        row_h = cell_px * height
+        columns = max((len(row) for row in rows), default=0)
+        svg_w = _px(columns * cell_w)
+        svg_h = _px(len(rows) * row_h)
+
+        lines: List[str] = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w}" height="{svg_h}" '
+            f'viewBox="0 0 {svg_w} {svg_h}">',
+            f'  <rect x="0" y="0" width="{svg_w}" height="{svg_h}" '
+            f'fill="{html_escape(bg_color)}" />',
+        ]
+        if font is None:
+            # Baseline 0.8 em into a 1 em box centred in the row.
+            baseline = (row_h - cell_px) / 2 + cell_px * 0.8
+            lines.append(
+                "  <g "
+                f'font-family="{html_escape(font_family)}" '
+                f'font-size="{cell_px}" fill="{html_escape(fg_color)}" '
+                'text-anchor="middle" xml:space="preserve">'
+            )
+            for y, row in enumerate(rows):
+                for x, ch in enumerate(row):
+                    if ch == " ":
+                        continue
+                    cx = cell_w / 2 + x * cell_w
+                    cy = baseline + y * row_h
+                    fill = _cell_fill(color_canvas, x, y, fg_color)
+                    lines.append(
+                        f'    <text x="{cx:.2f}" y="{cy:.2f}" '
+                        f'fill="{html_escape(fill)}">{html_escape(ch)}</text>'
+                    )
+        else:
+            font.append_paths(
+                lines,
+                rows,
+                color_canvas,
+                cell_px=cell_px,
+                cell_w=cell_w,
+                row_h=row_h,
+                fg_color=fg_color,
+            )
+        lines.append("  </g>")
+        lines.append("</svg>")
+        return "\n".join(lines) + "\n"
+    finally:
+        if font is not None:
+            font.close()
+
+
+def _px(value: float) -> str:
+    """A pixel size without a trailing '.0' (12.0 -> '12', 9.6 -> '9.6')."""
+    return f"{value:.2f}".rstrip("0").rstrip(".")
+
+
+class GlyphFont:
+    """A font whose glyph outlines are drawn as SVG paths (text_mode='path')."""
+
+    def __init__(self, font: Any, resolved_path: str) -> None:
         from fontTools.pens.boundsPen import BoundsPen  # type: ignore
         from fontTools.pens.svgPathPen import SVGPathPen  # type: ignore
-        from fontTools.ttLib import TTFont  # type: ignore
-    except ImportError as exc:
-        raise RuntimeError(
-            "SVG path glyph mode requires fonttools. Install it and retry."
-        ) from exc
 
-    resolved_font = resolve_svg_font_path(
-        font_family=font_family,
-        font_path=font_path,
-    )
-    font = TTFont(resolved_font, fontNumber=0)
-    glyph_set = font.getGlyphSet()
-    cmap = font.getBestCmap() or {}
-    units_per_em = max(1, int(getattr(font["head"], "unitsPerEm")))
-    scale = float(cell_px) / float(units_per_em)
-    glyph_cache: Dict[str, Optional[Tuple[str, Tuple[float, float, float, float]]]] = {}
+        self.font = font
+        self.resolved_path = resolved_path
+        self.glyph_set = font.getGlyphSet()
+        self.cmap = font.getBestCmap() or {}
+        self.units_per_em = max(1, int(getattr(font["head"], "unitsPerEm")))
+        self._path_pen_cls = SVGPathPen
+        self._bounds_pen_cls = BoundsPen
+        self._cache: Dict[
+            str, Optional[Tuple[str, Tuple[float, float, float, float]]]
+        ] = {}
 
-    try:
+        hhea = font["hhea"]
+        ascent, descent = float(hhea.ascent), float(hhea.descent)
+        vertical = self.outline("\u2502")  # box drawings light vertical
+        if vertical is not None:
+            _, (_, y_min, _, y_max) = vertical
+            # The line glyph is drawn to overlap its neighbours; rows this
+            # tall make vertical lines join.
+            self.top, self.bottom = y_max, y_min
+        else:
+            self.top, self.bottom = ascent, descent
+        upm = float(self.units_per_em)
+        self.line_height = (self.top - self.bottom) / upm
+        advance = self._advance("M") or self._advance("0") or upm * TEXT_CELL_ASPECT
+        self.cell_aspect = advance / upm
+
+    @classmethod
+    def load(cls, *, font_family: str, font_path: Optional[str]) -> "GlyphFont":
+        try:
+            from fontTools.ttLib import TTFont  # type: ignore
+        except ImportError as exc:
+            raise RuntimeError(
+                "SVG path glyph mode requires fonttools. Install it and retry."
+            ) from exc
+        resolved = resolve_svg_font_path(font_family=font_family, font_path=font_path)
+        return cls(TTFont(resolved, fontNumber=0), resolved)
+
+    def close(self) -> None:
+        self.font.close()
+
+    def _advance(self, ch: str) -> Optional[float]:
+        name = self.cmap.get(ord(ch))
+        if not name:
+            return None
+        return float(self.font["hmtx"][name][0])
+
+    def outline(
+        self, ch: str
+    ) -> Optional[Tuple[str, Tuple[float, float, float, float]]]:
+        if ch not in self._cache:
+            self._cache[ch] = glyph_outline_for_char(
+                ch=ch,
+                cmap=self.cmap,
+                glyph_set=self.glyph_set,
+                svg_path_pen_cls=self._path_pen_cls,
+                bounds_pen_cls=self._bounds_pen_cls,
+            )
+        return self._cache[ch]
+
+    def append_paths(
+        self,
+        lines: List[str],
+        rows: List[str],
+        color_canvas: Optional[Sequence[Sequence[Optional[str]]]],
+        *,
+        cell_px: int,
+        cell_w: float,
+        row_h: float,
+        fg_color: str,
+    ) -> None:
+        """One ``<path>`` per non-space cell, each glyph on the row's baseline."""
+        scale = float(cell_px) / float(self.units_per_em)
+        # Centre the font's line box in the row, then put the baseline where
+        # the font's top falls.
+        baseline = (row_h - (self.top - self.bottom) * scale) / 2 + self.top * scale
         lines.append(
             "  <g "
             f'fill="{html_escape(fg_color)}" '
-            f'data-svg-font-path="{html_escape(resolved_font)}" '
+            # The file name only: a full path would publish the user's
+            # home directory with every SVG they share.
+            f'data-svg-font="{html_escape(os.path.basename(self.resolved_path))}" '
             'xml:space="preserve">'
         )
         for y, row in enumerate(rows):
             for x, ch in enumerate(row):
                 if ch == " ":
                     continue
-
-                cache_item = glyph_cache.get(ch)
-                if ch not in glyph_cache:
-                    cache_item = glyph_outline_for_char(
-                        ch=ch,
-                        cmap=cmap,
-                        glyph_set=glyph_set,
-                        svg_path_pen_cls=SVGPathPen,
-                        bounds_pen_cls=BoundsPen,
-                    )
-                    glyph_cache[ch] = cache_item
-                if cache_item is None:
+                outline = self.outline(ch)
+                if outline is None:
                     continue
-
-                path_data, bounds = cache_item
-                x_min, y_min, x_max, y_max = bounds
-                glyph_w_px = (x_max - x_min) * scale
-                glyph_h_px = (y_max - y_min) * scale
-                tx = (x * cell_px) + ((cell_px - glyph_w_px) / 2.0) - (x_min * scale)
-                ty = (y * cell_px) + ((cell_px - glyph_h_px) / 2.0) + (y_max * scale)
-
-                fill = fg_color
-                if (
-                    color_canvas is not None
-                    and y < len(color_canvas)
-                    and x < len(color_canvas[y])
-                ):
-                    ansi = color_canvas[y][x]
-                    parsed = ansi_to_hex(ansi) if ansi else None
-                    if parsed:
-                        fill = parsed
-
+                path_data, _ = outline
+                advance = self._advance(ch) or cell_w / scale
+                tx = x * cell_w + (cell_w - advance * scale) / 2
+                ty = y * row_h + baseline
+                fill = _cell_fill(color_canvas, x, y, fg_color)
                 lines.append(
                     f'    <path d="{html_escape(path_data)}" fill="{html_escape(fill)}" '
-                    f'transform="translate({tx:.2f} {ty:.2f}) scale({scale:.6f} {-scale:.6f})" />'
+                    f'transform="translate({tx:.2f} {ty:.2f}) '
+                    f'scale({scale:.6f} {-scale:.6f})" />'
                 )
-        lines.append("  </g>")
-    finally:
-        font.close()
 
 
 def resolve_svg_font_path(*, font_family: str, font_path: Optional[str]) -> str:

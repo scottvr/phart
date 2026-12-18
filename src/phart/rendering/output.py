@@ -54,63 +54,24 @@ def render_svg(
     font_path: Optional[str] = None,
     fg_color: str = "#111111",
     bg_color: str = "#ffffff",
+    cell_aspect: Optional[float] = None,
+    line_height: Optional[float] = None,
 ) -> str:
-    renderer._render_single_canvas()
-    rows = normalized_canvas_rows(renderer)
-    height = len(rows)
-    width = max((len(row) for row in rows), default=0)
-    svg_w = width * cell_px
-    svg_h = height * cell_px
-    text_x = cell_px / 2
-    text_y0 = cell_px * 0.8
+    from .svg import svg_document
 
-    lines: List[str] = []
-    lines.append('<?xml version="1.0" encoding="UTF-8"?>')
-    lines.append(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w}" height="{svg_h}" '
-        f'viewBox="0 0 {svg_w} {svg_h}">'
+    renderer._render_single_canvas()
+    return svg_document(
+        normalized_canvas_rows(renderer),
+        renderer._color_canvas,
+        cell_px=cell_px,
+        font_family=font_family,
+        text_mode=text_mode,
+        font_path=font_path,
+        fg_color=fg_color,
+        bg_color=bg_color,
+        cell_aspect=cell_aspect,
+        line_height=line_height,
     )
-    lines.append(
-        f'  <rect x="0" y="0" width="{svg_w}" height="{svg_h}" fill="{html_escape(bg_color)}" />'
-    )
-    if text_mode == "text":
-        lines.append(
-            "  <g "
-            f'font-family="{html_escape(font_family)}" '
-            f'font-size="{cell_px}" fill="{html_escape(fg_color)}" '
-            'text-anchor="middle" xml:space="preserve">'
-        )
-        for y, row in enumerate(rows):
-            for x, ch in enumerate(row):
-                if ch == " ":
-                    continue
-                cx = text_x + x * cell_px
-                cy = text_y0 + y * cell_px
-                fill = fg_color
-                if y < len(renderer._color_canvas) and x < len(
-                    renderer._color_canvas[y]
-                ):
-                    ansi = renderer._color_canvas[y][x]
-                    parsed = ansi_to_hex(ansi) if ansi else None
-                    if parsed:
-                        fill = parsed
-                lines.append(
-                    f'    <text x="{cx:.2f}" y="{cy:.2f}" fill="{html_escape(fill)}">{html_escape(ch)}</text>'
-                )
-        lines.append("  </g>")
-    elif text_mode == "path":
-        renderer._append_svg_glyph_paths(
-            lines=lines,
-            rows=rows,
-            cell_px=cell_px,
-            font_family=font_family,
-            font_path=font_path,
-            fg_color=fg_color,
-        )
-    else:
-        raise ValueError("text_mode must be one of: text, path")
-    lines.append("</svg>")
-    return "\n".join(lines) + "\n"
 
 
 def render_html(

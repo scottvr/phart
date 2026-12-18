@@ -73,7 +73,7 @@ Each `render_*` method returns a string; none of them writes a file.
 | Method | Returns |
 |---|---|
 | `render(print_config=False, *, markdown_safe=False)` | The diagram as text. `markdown_safe=True` uses non-breaking spaces so Markdown renderers keep the alignment. `print_config` is accepted and ignored. |
-| `render_svg(*, cell_px=12, font_family="monospace", text_mode="text", font_path=None, fg_color="#111111", bg_color="#ffffff")` | An SVG document. See below. |
+| `render_svg(*, cell_px=12, font_family="monospace", text_mode="text", font_path=None, fg_color="#111111", bg_color="#ffffff", cell_aspect=None, line_height=None)` | An SVG document. See below. |
 | `render_html(*, fg_color="#111111", bg_color="#ffffff", font_family="monospace")` | An HTML page with the diagram in a coloured `<pre>`. |
 | `render_latex_markdown(*, fg_color="#111111")` | The diagram as LaTeX math for GitHub Markdown, one `$...$` line per row, coloured with `\textcolor`. See [GHM-LATEX.md](GHM-LATEX.md). |
 | `render_ditaa(wrap_plantuml=False)` | Plain text for [ditaa](https://ditaa.sourceforge.net/), with box-drawing glyphs mapped to ASCII. `wrap_plantuml=True` wraps it in `@startditaa`/`@endditaa`. |
@@ -86,14 +86,16 @@ Each `render_*` method returns a string; none of them writes a file.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `cell_px` | `12` | Size of one character cell in pixels. The SVG is `columns * cell_px` by `rows * cell_px`. |
+| `cell_px` | `12` | Font size in pixels. Each character cell is `cell_px * cell_aspect` wide and `cell_px * line_height` tall. |
 | `font_family` | `"monospace"` | In `text` mode, the CSS `font-family` the viewer uses. In `path` mode, the family name to look up when `font_path` isn't given (needs `matplotlib`). |
 | `text_mode` | `"text"` | `"text"`: one `<text>` per cell; small, but the viewer chooses the font. `"path"`: glyph outlines as `<path>`; looks the same everywhere, needs `fonttools`. |
 | `font_path` | `None` | `path` mode: a `.ttf`/`.otf` file to take glyphs from. Characters the font lacks are left out. |
 | `fg_color` | `"#111111"` | Colour of cells with no colour of their own. |
 | `bg_color` | `"#ffffff"` | Background rectangle. |
+| `cell_aspect` | `None` | Cell width as a fraction of `cell_px`. `None`: `0.6` in `text` mode (the width of common monospace fonts); in `path` mode, the font's own character width. |
+| `line_height` | `None` | Row height as a multiple of `cell_px`. `None`: `1.125` in `text` mode, which keeps box-drawing lines joined in Menlo, DejaVu Sans Mono and Courier New; in `path` mode, the height of the font's `│` glyph, so lines join exactly. `cell_aspect=1.0, line_height=1.0` gives the square cells phart used before 2.5.0. |
 
-The CLI's `--svg-cell-size`, `--svg-font-family`, `--svg-text-mode`, `--svg-font-path`, `--svg-fg` and `--svg-bg` are these parameters. For installing the SVG extras and font troubleshooting, see [svg-renderer.md](svg-renderer.md).
+The CLI's `--svg-cell-size`, `--svg-font-family`, `--svg-text-mode`, `--svg-font-path`, `--svg-fg`, `--svg-bg`, `--svg-cell-aspect` and `--svg-line-height` are these parameters. For installing the SVG extras and font troubleshooting, see [svg-renderer.md](svg-renderer.md).
 
 ### Inspecting a layout
 
