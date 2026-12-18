@@ -158,6 +158,30 @@ class TestEdgeLabelPlacement(unittest.TestCase):
         self.assertNotIn("^bc", text)
         self.assertIn("bc", text)
 
+    def test_partitioned_render_keeps_every_label(self):
+        # Edges between panels are drawn only as connector references, so
+        # those references must carry the label.
+        dag = nx.gnp_random_graph(30, 0.1, seed=3, directed=True)
+        graph = nx.DiGraph((u, v) for u, v in dag.edges() if u < v)
+        for u, v in graph.edges():
+            graph[u][v]["w"] = f"L{u}_{v}L"
+        renderer = self.renderer(
+            graph,
+            constrained=True,
+            target_canvas_width=30,
+            node_spacing=8,
+            layer_spacing=6,
+        )
+        text = renderer.render()
+        plan = renderer.get_partition_plan()
+        self.assertGreater(len(plan.cross_partition_edges), 0)
+        notes = " ".join(note.text for note in renderer.annotations)
+        for u, v in graph.edges():
+            label = graph[u][v]["w"]
+            with self.subTest(edge=(u, v)):
+                self.assertTrue(label in text or label in notes, label)
+        self.assertIn(' "L0_6L"', text)
+
     def test_render_annotations_do_not_accumulate(self):
         renderer = self.renderer(labelled_chain(), **RECIPE)
         renderer.render()
