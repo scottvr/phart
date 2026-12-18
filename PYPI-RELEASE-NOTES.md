@@ -1,3 +1,36 @@
+# PHART 2.5.0 - PyPI Release Notes
+
+This release makes phart honest about what it can't draw, makes SVG output look like the terminal, and makes every drawing come out the same on every run. 2.4.0 was never published; its changes are included here (#50). Diagrams that were already drawn correctly don't change, except where listed under behavior changes.
+
+## Behavior changes
+
+- **SVG cells are shaped like a terminal's.** Every character used to sit in a square cell, which made lines look dashed, letters spaced out and boxes look like `[ ]`. Cells are now 0.6 wide and 1.125 tall (× `--svg-cell-size`) in `text` mode; `path` mode takes both from the font, so lines join exactly. SVG width and height change accordingly. `--svg-cell-aspect 1.0 --svg-line-height 1.0` (`cell_aspect=1.0, line_height=1.0`) gives the old output, byte for byte in `text` mode.
+- **SVG `path` mode output is structured differently**: each glyph is defined once and placed with `<use xlink:href>`, so files are about a third the size. Glyphs sit on a common baseline (`_` used to float up and look like `-`). The font is recorded as `data-svg-font` with just the file name; `data-svg-font-path` used to write the font's full local path, including your user name, into every file.
+- **DOT: only clusters are drawn as boxes**, as in Graphviz: subgraphs named `cluster…` (any case) or with `cluster=true`. Rank groups such as `{ rank = same; a; b }` and other plain subgraphs no longer draw stray boxes; their nodes and edges are unchanged. A cluster inside a plain subgraph still gets its box.
+- **Notes can appear under the diagram** where phart used to lose information silently. They are [annotations](https://github.com/scottvr/phart/blob/main/README.md#annotations), printed with the drawing (also in SVG/HTML). If you parse phart's text output, `--annotations none` (`annotations="none"`) turns them off, or `--hide-annotation KIND` hides one kind.
+- **`layout_strategy="vertical"` warns and uses `auto`** on anything but a 3-node directed graph. It used to position three nodes and drop the rest (a 26-node graph came out as 3 nodes), or crash on 2-node and undirected graphs. `auto` still uses it for 3-node graphs, unchanged.
+
+## Fixes
+
+- **Edge labels are never cut or overwritten.** Labels are placed after every edge and node is drawn, where they fit whole, trying the usual spots first. A label with no room is listed instead: `Edge label not shown (no room): a -> d: "SKIP"`. Before, that label came out as `K`, and on a dense graph most labels were lost or cut.
+- **Edges that can't be drawn are reported.** When two nodes end up with no room between them for a line, the edge was skipped without a trace; self-loops were drawn under their own node. Across 2080 test renders, 263 lost at least one edge this way. Now: `Edge not drawn (no room): 3 -> 8`, or `(self-loop)`.
+- **The same graph draws the same way on every run.** Three cases depended on Python's string hashing, which changes per process: undirected graphs in more than one piece (8 runs of one graph gave 5 different drawings), `--layout multipartite` (node order within a row), and DOT node names that differ only in case (`d`, `D`).
+- **Partitioned output keeps labels of edges between panels.** Connector references carry them: `-> [P4] 0->26 "0>26"`.
+- **`--layout kamada_kawai`** is accepted on the command line; only `kamada-kawai` was, though the docs and hints use both spellings.
+
+## New
+
+- `--svg-cell-aspect` and `--svg-line-height` (`render_svg(cell_aspect=, line_height=)`).
+- Annotation kinds `unplaced-edge-label`, `undrawn-edge` and `layout-hint`. After 10 notes of one kind the rest are counted in one line; `--annotations always` lists them all, and `renderer.annotations` always has every one. The hint suggests what makes room: more spacing, panels, or another layout.
+- **[docs/LAYOUT-STRATEGIES.md](https://github.com/scottvr/phart/blob/main/docs/LAYOUT-STRATEGIES.md)** is generated: every picture is phart's own SVG, with the command that produced it, from `examples/layout_strategies.py`. A test fails when any example's output changes.
+- **[docs/edge-labels.md](https://github.com/scottvr/phart/blob/main/docs/edge-labels.md)**: what happens when labels don't fit, and how much each option helps, measured on a dense graph (`examples/labels_dense.py`).
+
+## Known issues
+
+- Edges can still be routed through other nodes, and same-rank edges along a row overlap: #41. Spacing, `--bboxes --edge-anchors ports --shared-ports none`, or a force-directed layout (`--layout kamada_kawai`) avoid many cases.
+- Horizontal flows (`--flow left/right`) route edges between nodes the vertical way, which is the most common cause of `Edge not drawn`.
+- `auto` still draws 3-node directed graphs with the old triad layout: one node on top, two below, so a chain `A -> B -> C` puts `B` on top.
+
 # PHART 2.3.2 - PyPI Release Notes
 
 ## Fixes
@@ -53,7 +86,7 @@ This release fixes output that could mislead without saying so (dropped edges, o
 
 # PHART 2.2.1 - PyPI Release Notes
 
-this release coalesces some changes to the ci/cd backend code and adds a new feature: 
+this release coalesces some changes to the ci/cd backend code and adds a new feature:
 
 `--node-label-width COLS`
 
