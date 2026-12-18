@@ -881,6 +881,7 @@ See [docs/svg-renderer.md](https://github.com/scottvr/phart/blob/main/docs/svg-r
 
 - DOT file support
 - requires pydot
+- Subgraphs are drawn as boxes the way Graphviz draws them: only clusters (a name starting with `cluster`, or `cluster=true`). Other subgraphs, such as `{ rank = same; a; b; }`, are read but not boxed.
 
 ```bash
 pip install phart[extra]
