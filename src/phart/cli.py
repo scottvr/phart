@@ -365,6 +365,8 @@ def parse_args() -> tuple[argparse.Namespace, list[str], set[str], list[str]]:
         "--layout",
         "--layout-strategy",
         choices=sorted(LAYOUT_STRATEGIES),
+        # Python spells it kamada_kawai; accept that here too.
+        type=lambda value: value.replace("_", "-"),
         dest="layout_strategy",
         default="auto",
         help="Node positioning strategy (default: auto)",

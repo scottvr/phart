@@ -36,7 +36,7 @@ Flags that differ only in punctuation (`--node-spacing` and `node_spacing`) map 
 | `--charset` | `use_ascii`, `allow_ansi_in_ascii` | `ascii` is `use_ascii=True`; `unicode` is `use_ascii=False`; `ansi` is `use_ascii=True, allow_ansi_in_ascii=True` |
 | `--ascii` | `use_ascii`, `allow_ansi_in_ascii` | `use_ascii=True` |
 | `--binary-tree` | `binary_tree_layout` | `True` |
-| `--layout`, `--layout-strategy` | `layout_strategy` | Use underscores: `--layout kamada-kawai` is `layout_strategy="kamada_kawai"` |
+| `--layout`, `--layout-strategy` | `layout_strategy` | Either spelling works in both: `--layout kamada_kawai` or `kamada-kawai` is `layout_strategy="kamada_kawai"` |
 | `--constrained` | `constrained` | |
 | `--node-order` | `node_order_mode` | |
 | `--node-order-attr` | `node_order_attr` | |
