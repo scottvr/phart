@@ -68,6 +68,16 @@ Supported `set` keys:
 - Boolean: `and`, `or`, `not`
 - Parentheses: `(`, `)`
 
+Precedence, loosest first: `or`, then `and`, then `not`, then a comparison. `a or b and not c` means `a or (b and (not c))`. An expression holds at most one comparison operator outside parentheses, so `1 < x < 5` is an error; write `x > 1 and x < 5`. An expression with no operator, such as `vip`, is true when the value is truthy.
+
+```
+expr       := and_expr ("or" and_expr)*
+and_expr   := not_expr ("and" not_expr)*
+not_expr   := "not" not_expr | comparison
+comparison := operand [ ("==" | "!=" | "<" | "<=" | ">" | ">=" | "in" | "not" "in") operand ]
+operand    := name | string | number | true | false | null | "[" operand ("," operand)* "]" | "(" expr ")"
+```
+
 ### Literals
 
 - Strings: `'text'` or `"text"`

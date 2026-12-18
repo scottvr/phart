@@ -7,7 +7,8 @@ Release status:
 - Current PyPI release: `2.3.1`
 - Previous long-lived PyPI release: `1.1.4`
 - Concise publish notes: [PYPI-RELEASE-NOTES.md](https://github.com/scottvr/phart/blob/main/PYPI-RELEASE-NOTES.md)
-- Using phart from Python? Every CLI flag's `LayoutOptions` equivalent: [docs/api-options.md](https://github.com/scottvr/phart/blob/main/docs/api-options.md)
+- All documentation, by topic: [docs/README.md](https://github.com/scottvr/phart/blob/main/docs/README.md)
+- Using phart from Python? Method and `LayoutOptions` reference with a coloured-SVG recipe: [docs/python-api.md](https://github.com/scottvr/phart/blob/main/docs/python-api.md); every CLI flag's API equivalent: [docs/api-options.md](https://github.com/scottvr/phart/blob/main/docs/api-options.md)
 - Contributing, docs conventions and the release process: [CONTRIBUTING.md](https://github.com/scottvr/phart/blob/main/CONTRIBUTING.md)
 
 ## Quick Start
