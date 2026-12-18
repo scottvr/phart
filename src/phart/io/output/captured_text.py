@@ -219,16 +219,18 @@ def _render_svg(
     text_x = cell_px / 2
     text_y0 = cell_px * 0.8
 
+    if config.svg_text_mode not in ("text", "path"):
+        raise ValueError("text_mode must be one of: text, path")
+    lines: list[str] = []
+    lines.append('<?xml version="1.0" encoding="UTF-8"?>')
+    lines.append(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w}" height="{svg_h}" '
+        f'viewBox="0 0 {svg_w} {svg_h}">'
+    )
+    lines.append(
+        f'  <rect x="0" y="0" width="{svg_w}" height="{svg_h}" fill="{html_escape(config.svg_bg)}" />'
+    )
     if config.svg_text_mode == "text":
-        lines: list[str] = []
-        lines.append('<?xml version="1.0" encoding="UTF-8"?>')
-        lines.append(
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w}" height="{svg_h}" '
-            f'viewBox="0 0 {svg_w} {svg_h}">'
-        )
-        lines.append(
-            f'  <rect x="0" y="0" width="{svg_w}" height="{svg_h}" fill="{html_escape(config.svg_bg)}" />'
-        )
         lines.append(
             "  <g "
             f'font-family="{html_escape(config.svg_font_family)}" '
@@ -251,8 +253,7 @@ def _render_svg(
                     f'    <text x="{cx:.2f}" y="{cy:.2f}" fill="{html_escape(fill)}">{html_escape(ch)}</text>'
                 )
         lines.append("  </g>")
-    elif config.svg_text_mode == "path":
-        lines = []
+    else:
         append_svg_glyph_paths(
             lines=lines,
             rows=rows,
@@ -260,8 +261,7 @@ def _render_svg(
             font_family=config.svg_font_family,
             font_path=config.svg_font_path,
             fg_color=config.svg_fg,
+            color_canvas=color_canvas,
         )
-    else:
-        raise ValueError("text_mode must be one of: text, path")
     lines.append("</svg>")
     return "\n".join(lines) + "\n"

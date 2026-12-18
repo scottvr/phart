@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from html import escape as html_escape
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, cast
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple, cast
 
 if TYPE_CHECKING:
     from phart.renderer import ASCIIRenderer
@@ -19,7 +19,14 @@ def append_svg_glyph_paths(
     font_family: str,
     font_path: Optional[str],
     fg_color: str,
+    color_canvas: Optional[Sequence[Sequence[Optional[str]]]] = None,
 ) -> None:
+    """Append one SVG ``<path>`` per non-space cell of ``rows``.
+
+    ``color_canvas`` holds the ANSI escape (or ``""``/``None``) for each cell, as in
+    ``ASCIIRenderer._color_canvas``; cells with a colour are filled with it,
+    others with ``fg_color``.
+    """
     try:
         from fontTools.pens.boundsPen import BoundsPen  # type: ignore
         from fontTools.pens.svgPathPen import SVGPathPen  # type: ignore
@@ -73,8 +80,12 @@ def append_svg_glyph_paths(
                 ty = (y * cell_px) + ((cell_px - glyph_h_px) / 2.0) + (y_max * scale)
 
                 fill = fg_color
-                if y < len(rows) and x < len(rows[y]):
-                    ansi = rows[y][x]
+                if (
+                    color_canvas is not None
+                    and y < len(color_canvas)
+                    and x < len(color_canvas[y])
+                ):
+                    ansi = color_canvas[y][x]
                     parsed = ansi_to_hex(ansi) if ansi else None
                     if parsed:
                         fill = parsed
