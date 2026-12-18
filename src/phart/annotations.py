@@ -14,6 +14,9 @@ Visibility is controlled by LayoutOptions:
   is no stderr warning in their place either.
 - hidden_annotations: kinds to hide whatever the mode, e.g. ("weight_legend",).
 
+Kinds: weight_legend (edge_weights.py) and unplaced_edge_label (an edge
+label there was no room for; rendering/routing.py).
+
 ASCIIRenderer.annotations lists every annotation regardless of these
 settings, for callers who lay them out themselves.
 """

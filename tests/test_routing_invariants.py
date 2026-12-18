@@ -96,7 +96,6 @@ class TestIssue41(unittest.TestCase):
         graph = nx.cycle_graph(4, create_using=nx.DiGraph)
         self.assertEqual(problems(graph, layer_spacing=2), [])
 
-    @unittest.expectedFailure
     def test_skip_edge_label_is_not_cut(self):
         self.assertEqual(problems(labelled_chain(), edge_label_attr="w", **RECIPE), [])
 
@@ -111,6 +110,60 @@ class TestIssue41(unittest.TestCase):
     @unittest.expectedFailure
     def test_skip_edge_multipartite(self):
         self.assertEqual(problems(issue_36_graph(), layout_strategy="multipartite"), [])
+
+
+class TestEdgeLabelPlacement(unittest.TestCase):
+    def renderer(self, graph, **options):
+        opts = LayoutOptions(use_ascii=False, edge_label_attr="w", **options)
+        return ASCIIRenderer(graph, options=opts)
+
+    def test_label_with_no_room_is_reported_not_cut(self):
+        renderer = self.renderer(labelled_chain(), **RECIPE)
+        diagram, _, notes = renderer.render().partition("\n\n")
+        self.assertNotIn("K", diagram)
+        self.assertIn('Edge label not shown (no room): a -> d: "SKIP"', notes)
+        kinds = [note.kind for note in renderer.annotations]
+        self.assertIn("unplaced_edge_label", kinds)
+
+    def test_report_can_be_hidden(self):
+        for options in (
+            {"annotations": "none"},
+            {"hidden_annotations": ("unplaced-edge-label",)},
+        ):
+            with self.subTest(options=options):
+                text = self.renderer(labelled_chain(), **RECIPE, **options).render()
+                self.assertNotIn("SKIP", text)
+                self.assertNotIn("K", text)
+
+    def test_report_is_in_svg_output_too(self):
+        svg = self.renderer(labelled_chain(), **RECIPE).render_svg()
+        for char in "SKIP":
+            self.assertIn(f">{char}</text>", svg)
+
+    def test_labels_that_fit_are_drawn_where_they_always_were(self):
+        graph = nx.DiGraph()
+        graph.add_edge("a", "b", w="ab")
+        graph.add_edge("a", "c", w="ac")
+        self.assertEqual(
+            self.renderer(graph).render(),
+            "   [a]\n ┌ab┴ac─┐\n v      v\n[b]    [c]\n\n",
+        )
+
+    def test_label_does_not_touch_an_arrowhead(self):
+        graph = nx.DiGraph()
+        graph.add_edge("b", "c", w="bc")
+        graph.add_edge("a", "b", w="ab")
+        text = self.renderer(graph, **RECIPE).render()
+        self.assertNotIn("bc^", text)
+        self.assertNotIn("^bc", text)
+        self.assertIn("bc", text)
+
+    def test_render_annotations_do_not_accumulate(self):
+        renderer = self.renderer(labelled_chain(), **RECIPE)
+        renderer.render()
+        renderer.render()
+        kinds = [note.kind for note in renderer.annotations]
+        self.assertEqual(kinds.count("unplaced_edge_label"), 1)
 
 
 if __name__ == "__main__":

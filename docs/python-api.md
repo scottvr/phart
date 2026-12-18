@@ -203,8 +203,8 @@ See [layout-partitioning-spec.md](architecture/layout-partitioning-spec.md).
 
 | Field | Type | Default | Allowed values / meaning |
 |---|---|---|---|
-| `annotations` | `str` | `"auto"` | `auto`, `always`, `none`: notes phart adds when it can't draw something faithfully, such as a legend for binned edge weights. |
-| `hidden_annotations` | `tuple[str, ...]` | `()` | Annotation kinds to leave out whatever the mode, e.g. `("weight_legend",)`. |
+| `annotations` | `str` | `"auto"` | `auto`, `always`, `none`: notes phart adds when it can't draw something faithfully, such as a legend for binned edge weights or an edge label there was no room for. |
+| `hidden_annotations` | `tuple[str, ...]` | `()` | Annotation kinds to leave out whatever the mode: `weight_legend`, `unplaced_edge_label`. |
 | `whitespace_mode` | `str` | `"auto"` | `auto`, `ascii_space`, `nbsp`: the space character in text output. |
 
 ### Style rules

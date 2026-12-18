@@ -160,6 +160,12 @@ class ASCIIRenderer:
         self._edge_color_map: Dict[Tuple[Any, Any], str] = {}
         self._edge_conflict_cells: Set[Tuple[int, int]] = set()
         self._locked_arrow_cells: Set[Tuple[int, int]] = set()
+        # Which edges painted each cell, for placing labels after drawing.
+        self._edge_cell_owners: Dict[Tuple[int, int], Set[Tuple[Any, Any]]] = {}
+        self._active_edge: Optional[Tuple[Any, Any]] = None
+        self._pending_edge_labels: List[routing_mod.PendingEdgeLabel] = []
+        # Annotations that depend on how this render turned out.
+        self._render_annotations: List[Annotation] = []
         self._active_edge_style_set: Dict[str, str] = {}
         self._node_color_override: Optional[str] = None
         self._label_color_override: Optional[str] = None
@@ -2152,6 +2158,7 @@ class ASCIIRenderer:
 
         panel_count = len(plan.partitions)
         panel_blocks: List[str] = []
+        self._render_annotations = []
         for partition_idx, panel_nodes in enumerate(plan.partitions):
             panel_node_set = {node for node in panel_nodes if node in self.graph}
             primary_nodes = [
@@ -2182,6 +2189,7 @@ class ASCIIRenderer:
             panel_text = panel_renderer._render_single_canvas(
                 markdown_safe=markdown_safe
             )
+            self._render_annotations.extend(panel_renderer._render_annotations)
             top_boundary_lines, bottom_boundary_lines = (
                 self._panel_boundary_connector_lines(partition_idx)
             )
@@ -2311,6 +2319,7 @@ class ASCIIRenderer:
                 ) from e
 
         self._draw_subgraph_box_titles(subgraph_boxes)
+        routing_mod.place_edge_labels(self, positions)
 
         text = "\n".join(
             self._render_row(row, colors)
@@ -2349,8 +2358,10 @@ class ASCIIRenderer:
     def _collect_annotations(self) -> List[Annotation]:
         """Every annotation this graph and these options call for.
 
-        Computed from the graph and options, not from render state, so it
-        is the same whichever output format is produced.
+        Most are computed from the graph and options, so they are the same
+        whichever output format is produced. Notes about the drawing itself,
+        such as an edge label there was no room for, come from the most
+        recent render and are listed last.
         """
         annotations: List[Annotation] = []
         mapping = self._edge_weight_mapping()
@@ -2367,6 +2378,7 @@ class ASCIIRenderer:
                     needed=mapping.merges_values,
                 )
             )
+        annotations.extend(self._render_annotations)
         return annotations
 
     @property
@@ -2610,6 +2622,9 @@ class ASCIIRenderer:
         ]
         self._edge_conflict_cells = set()
         self._locked_arrow_cells = set()
+        self._edge_cell_owners = {}
+        self._pending_edge_labels = []
+        self._render_annotations = []
 
     def _draw_vertical_segment(
         self,
@@ -2674,7 +2689,11 @@ class ASCIIRenderer:
     def _draw_edge(
         self, start: Any, end: Any, positions: Dict[Any, Tuple[int, int]]
     ) -> None:
-        routing_mod.draw_edge(self, start, end, positions)
+        self._active_edge = (start, end)
+        try:
+            routing_mod.draw_edge(self, start, end, positions)
+        finally:
+            self._active_edge = None
 
     @classmethod
     def from_dot(cls, dot_string: str, **kwargs: Any) -> "ASCIIRenderer":
