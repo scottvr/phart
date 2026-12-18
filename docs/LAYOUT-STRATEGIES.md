@@ -169,7 +169,7 @@ Here's a different graph in colored circular layout, with the edge paths colored
 phart --bboxes --layout circular --colors target --edge-arrow-style unicode examples/sem-path.dot
 ```
 
-<img alt="sem-path graph, circular layout, target colours" src="images/layout-strategies/sem-circular.svg" />
+<img alt="sem-path graph, circular layout, target colours. Edge not drawn (no room): text -&gt; math. Edge not drawn (no room): vis -&gt; x1. Edge not drawn (no room): vis -&gt; math. To make room for edges, try more spacing (--node-spacing 8 --layer-spacing 6), panels (--constrained --target-canvas-width N), or another layout (--layout kamada_kawai, --flow right)." src="images/layout-strategies/sem-circular.svg" />
 <!-- /phart-example -->
 
 ### shell
@@ -223,7 +223,7 @@ phart --bboxes --layout spring --edge-arrow-style unicode examples/sem-path.dot
 phart --bboxes --layout kamada_kawai --colors source --edge-arrow-style unicode examples/sem-path.dot
 ```
 
-<img alt="sem-path graph, Kamada-Kawai layout" src="images/layout-strategies/sem-kamada-kawai.svg" />
+<img alt="sem-path graph, Kamada-Kawai layout. Edge not drawn (no room): text -&gt; x5. To make room for edges, try more spacing (--node-spacing 8 --layer-spacing 6), panels (--constrained --target-canvas-width N), or another layout (--layout kamada_kawai, --flow right)." src="images/layout-strategies/sem-kamada-kawai.svg" />
 <!-- /phart-example -->
 
 ### ARF (attractive-repulsive force)

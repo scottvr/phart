@@ -20,6 +20,7 @@ Run from the repository root:
 from __future__ import annotations
 
 import contextlib
+import html
 import io
 import re
 import shlex
@@ -192,9 +193,21 @@ def render_text(example: Example) -> str:
 
 
 def render_svg(example: Example) -> str:
-    # The input file goes last, so the SVG options can go before it.
+    # The input file goes last, so the SVG options can go before it. Notes
+    # phart prints under a drawing go in the image's alt text instead (see
+    # notes()), so they don't widen the picture.
     *options, path = example.args
-    return run_phart([*options, *SVG_ARGS, path], example.seed)
+    return run_phart([*options, "--annotations", "none", *SVG_ARGS, path], example.seed)
+
+
+def notes(example: Example, text: str) -> List[str]:
+    """The notes phart printed under ``example``'s drawing in ``text``."""
+    bare = plain(run_phart(["--annotations", "none", *example.args], example.seed))
+    full = plain(text)
+    drawing = bare.rstrip("\n")
+    if not full.startswith(drawing):
+        raise RuntimeError(f"{example.name}: notes are not at the end of the output")
+    return [line for line in full[len(drawing) :].splitlines() if line.strip()]
 
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -214,7 +227,12 @@ _BLOCK = re.compile(
 )
 
 
-def example_block(example: Example, text: Optional[str], image_prefix: str) -> str:
+def example_block(
+    example: Example,
+    text: Optional[str],
+    image_prefix: str,
+    image_notes: Sequence[str] = (),
+) -> str:
     """The generated part of the page for ``example``."""
     lines = [
         f"<!-- phart-example: {example.name} -->",
@@ -229,19 +247,33 @@ def example_block(example: Example, text: Optional[str], image_prefix: str) -> s
         lines += ["```", plain(text).strip("\n"), "```", ""]
     else:
         src = f"{image_prefix}images/layout-strategies/{example.name}.svg"
-        lines.append(f'<img alt="{example.alt}" src="{src}" />')
+        alt = example.alt
+        if image_notes:
+            sentences = [alt, *image_notes]
+            alt = " ".join(t if t.endswith(".") else f"{t}." for t in sentences)
+        lines.append(f'<img alt="{html.escape(alt)}" src="{src}" />')
     lines.append("<!-- /phart-example -->")
     return "\n".join(lines)
 
 
-def build_page(page: str, texts: Dict[str, str], image_prefix: str) -> str:
+def build_page(
+    page: str,
+    texts: Dict[str, str],
+    image_prefix: str,
+    image_notes: Optional[Dict[str, List[str]]] = None,
+) -> str:
     """``page`` with every example block regenerated; prose is unchanged."""
 
     def replace(match: "re.Match[str]") -> str:
         name = match.group("name")
         if name not in BY_NAME:
             raise KeyError(f"{PAGE.name} has an example block for unknown '{name}'")
-        return example_block(BY_NAME[name], texts.get(name), image_prefix)
+        return example_block(
+            BY_NAME[name],
+            texts.get(name),
+            image_prefix,
+            (image_notes or {}).get(name, ()),
+        )
 
     return _BLOCK.sub(replace, page)
 
@@ -257,6 +289,7 @@ def main() -> int:
     GOLDEN_DIR.mkdir(parents=True, exist_ok=True)
     IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     texts: Dict[str, str] = {}
+    image_notes: Dict[str, List[str]] = {}
     for example in EXAMPLES:
         text = render_text(example)
         texts[example.name] = text
@@ -264,9 +297,15 @@ def main() -> int:
         if not example.as_text:
             svg = render_svg(example)
             (IMAGE_DIR / f"{example.name}.svg").write_text(svg, encoding="utf-8")
+            image_notes[example.name] = notes(example, text)
         print(f"{example.name}: {example.command}")
 
-    page = build_page(PAGE.read_text(encoding="utf-8"), texts, image_prefix="")
+    page = build_page(
+        PAGE.read_text(encoding="utf-8"),
+        texts,
+        image_prefix="",
+        image_notes=image_notes,
+    )
     missing = [e.name for e in EXAMPLES if f"phart-example: {e.name} -->" not in page]
     if missing:
         print(f"warning: not on {PAGE.name}: {', '.join(missing)}", file=sys.stderr)
