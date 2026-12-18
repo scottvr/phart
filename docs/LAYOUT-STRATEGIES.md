@@ -38,6 +38,7 @@ Here's an example of a Graph of circular software dependencies:
 If we then render that with the phart defaults, we get:
 
 <!-- phart-example: circular-default -->
+
 ```bash
 phart --edge-arrow-style unicode examples/circular.py
 ```
@@ -53,6 +54,7 @@ Circular Dependencies:
     ↓             ↓             ↓
 [certifi]    [package_c]    [urllib3]
 ```
+
 <!-- /phart-example -->
 
 which is a little bit ambiguous. We can try adding bounding boxes,
@@ -60,8 +62,9 @@ which is a little bit ambiguous. We can try adding bounding boxes,
 setting `layer_spacing=4`, and `colors=source`:
 
 <!-- phart-example: circular-bboxes -->
+
 ```bash
-phart --bboxes --layer-spacing 4 --colors source --edge-arrow-style unicode examples/circular.py
+phart --bboxes --layer-spacing 4 --colors source --edge-anchors ports --edge-arrow-style unicode examples/circular.py
 ```
 
 <img alt="circular dependencies with boxes, layer spacing 4 and source colours" src="images/layout-strategies/circular-bboxes.svg" />
@@ -73,6 +76,7 @@ using one of the new layout algorithms.
 Speaking of **new**.. I know I've already embedded these in the README, but here's these two again, just because I find them so nice to look at. And they're screenshots of my plain text terminal from within vscode:
 
 <!-- phart-example: unix -->
+
 ```bash
 phart --bboxes --edge-arrow-style unicode examples/unix.gv.txt
 ```
@@ -83,8 +87,9 @@ phart --bboxes --edge-arrow-style unicode examples/unix.gv.txt
 and...
 
 <!-- phart-example: go-packages -->
+
 ```bash
-phart --bboxes --labels --colors source --edge-arrow-style unicode examples/go-package.dot
+phart --bboxes --labels --colors source --edge-anchors ports --edge-arrow-style unicode examples/go-package.dot
 ```
 
 <img alt="Go package dependencies" src="images/layout-strategies/go-packages.svg" />
@@ -97,8 +102,9 @@ Let's see how it looks with the `bipartite` strategy:
 ### bipartite
 
 <!-- phart-example: circular-bipartite -->
+
 ```bash
-phart --bboxes --layout bipartite --colors target --edge-arrow-style unicode examples/circular.py
+phart --bboxes --layout bipartite --colors target --edge-anchors ports --edge-arrow-style unicode examples/circular.py
 ```
 
 <img alt="circular dependencies, bipartite layout, target colours" src="images/layout-strategies/circular-bipartite.svg" />
@@ -115,6 +121,7 @@ How about that new **circular** layout, since it's a _circular_ dependency graph
 ### circular
 
 <!-- phart-example: circular-circular-path -->
+
 ```bash
 phart --bboxes --layout circular --colors path --edge-arrow-style unicode examples/circular.py
 ```
@@ -141,6 +148,7 @@ strategy to "ports" instead of the default center anchor for edge paths to be dr
 Heck, we may not even find color useful if we do that:
 
 <!-- phart-example: circular-circular-ports -->
+
 ```bash
 phart --bboxes --layout circular --edge-anchors ports --edge-arrow-style unicode examples/circular.py
 ```
@@ -156,6 +164,7 @@ can give quick and useful visual information.
 Here's a different graph in colored circular layout, with the edge paths colored to match their destination edge for easier visual tracing:
 
 <!-- phart-example: sem-circular -->
+
 ```bash
 phart --bboxes --layout circular --colors target --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -169,6 +178,7 @@ Similar in shape to the circular layout we have **shell**,
 which is a layout made from nodes arranged in concentric circles:
 
 <!-- phart-example: sem-shell -->
+
 ```bash
 phart --bboxes --layout shell --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -182,6 +192,7 @@ Which brings us to another circle-adjacent layout pattern,
 the archimedes spiral:
 
 <!-- phart-example: sem-spiral -->
+
 ```bash
 phart --bboxes --layout spiral --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -196,6 +207,7 @@ page-constrait concern; a matter of preference.
 ### spring
 
 <!-- phart-example: sem-spring -->
+
 ```bash
 phart --bboxes --layout spring --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -206,6 +218,7 @@ phart --bboxes --layout spring --edge-arrow-style unicode examples/sem-path.dot
 ### Kamada-Kawai
 
 <!-- phart-example: sem-kamada-kawai -->
+
 ```bash
 phart --bboxes --layout kamada_kawai --colors source --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -216,6 +229,7 @@ phart --bboxes --layout kamada_kawai --colors source --edge-arrow-style unicode 
 ### ARF (attractive-repulsive force)
 
 <!-- phart-example: sem-arf -->
+
 ```bash
 phart --bboxes --layout arf --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -229,6 +243,7 @@ wanted to demonstrate by that. _shrug_
 ### random
 
 <!-- phart-example: sem-random-1 -->
+
 ```bash
 phart --bboxes --layout random --colors source --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -239,6 +254,7 @@ phart --bboxes --layout random --colors source --edge-arrow-style unicode exampl
 Really, it is random. Rendered again with the exact same options:
 
 <!-- phart-example: sem-random-2 -->
+
 ```bash
 phart --bboxes --layout random --colors source --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -249,6 +265,7 @@ phart --bboxes --layout random --colors source --edge-arrow-style unicode exampl
 ### planar
 
 <!-- phart-example: sem-planar -->
+
 ```bash
 phart --bboxes --layout planar --colors source --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -259,6 +276,7 @@ phart --bboxes --layout planar --colors source --edge-arrow-style unicode exampl
 ### multipartite
 
 <!-- phart-example: sem-multipartite -->
+
 ```bash
 phart --bboxes --layout multipartite --colors target --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -269,6 +287,7 @@ phart --bboxes --layout multipartite --colors target --edge-arrow-style unicode 
 ### bfs
 
 <!-- phart-example: sem-bfs -->
+
 ```bash
 phart --bboxes --layout bfs --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -287,6 +306,7 @@ into the phart cli. It's fun to experiment.)
 So, take a look at this graph render, using **phart**'s original "legacy" layout engine:
 
 <!-- phart-example: sem-hierarchical -->
+
 ```bash
 phart --bboxes --edge-anchors ports --node-spacing 1 --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -298,6 +318,7 @@ It's correct, but it seems intuitively inverted.
 We have a `--flow up` option for cases like that:
 
 <!-- phart-example: sem-flow-up -->
+
 ```bash
 phart --bboxes --edge-anchors ports --node-spacing 1 --flow up --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -309,6 +330,7 @@ That makes more sense to me inverted like that,
 but what a mess at those bottom rows. Let's increase `layer_spacing`:
 
 <!-- phart-example: sem-flow-up-spacing-4 -->
+
 ```bash
 phart --bboxes --edge-anchors ports --node-spacing 1 --flow up --layer-spacing 4 --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -319,6 +341,7 @@ phart --bboxes --edge-anchors ports --node-spacing 1 --flow up --layer-spacing 4
 And still a bit confusing. We'll increases the `layer_spacing` further:
 
 <!-- phart-example: sem-flow-up-spacing-6 -->
+
 ```bash
 phart --bboxes --edge-anchors ports --node-spacing 1 --flow up --layer-spacing 6 --edge-arrow-style unicode examples/sem-path.dot
 ```
@@ -326,7 +349,7 @@ phart --bboxes --edge-anchors ports --node-spacing 1 --flow up --layer-spacing 6
 <img alt="sem-path graph flowing up, layer spacing 6" src="images/layout-strategies/sem-flow-up-spacing-6.svg" />
 <!-- /phart-example -->
 
-If this is still too hard to follow in the hierarchical layout, you can experiment more with spacing or just try a new layout. FWIW, even in B&W, it turns out that what, to me, is the intuitive way to see those crossing edge lines is actually correct, so though it looked *potentially* confusing to me even with more layer_spacing, it was actually fine. 
+If this is still too hard to follow in the hierarchical layout, you can experiment more with spacing or just try a new layout. FWIW, even in B&W, it turns out that what, to me, is the intuitive way to see those crossing edge lines is actually correct, so though it looked _potentially_ confusing to me even with more layer_spacing, it was actually fine.
 
 I hope you enjoyed taking a look at how different layouts effect legibility of the information conveyed by your ascii visualization of a graph using **phart**.
 
