@@ -1404,9 +1404,14 @@ class LayoutManager:
         """Multipartite layout driven by subset-like node attributes or BFS depth."""
         multipartite_graph: nx.Graph[Any] = nx.Graph(graph).copy()
         subset_map = self._infer_multipartite_subset_map(graph)
-        nx.set_node_attributes(multipartite_graph, subset_map, "_phart_subset")
+        # Layers as lists in graph order. Given an attribute name instead,
+        # networkx collects each layer into a set, whose order changes from
+        # one run to the next, and so did the drawing.
+        layers: Dict[Any, List[Any]] = {}
+        for node in multipartite_graph.nodes():
+            layers.setdefault(subset_map[node], []).append(node)
         coord_map = nx.multipartite_layout(
-            multipartite_graph, subset_key="_phart_subset", align="horizontal"
+            multipartite_graph, subset_key=layers, align="horizontal"
         )
         return self._layout_from_coordinate_map(coord_map, spacing)
 
