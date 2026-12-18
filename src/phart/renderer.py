@@ -25,7 +25,12 @@ from .rendering.ansi import normalize_edge_attr_value as _normalize_edge_attr_va
 from .rendering.ansi import resolve_color_spec as _resolve_color_spec_impl
 from .rendering.ansi import xterm_index_to_hex as _xterm_index_to_hex_impl
 
-from .annotations import Annotation, annotation_lines, visible_annotations
+from .annotations import (
+    MAX_SHOWN_PER_KIND,
+    Annotation,
+    annotation_lines,
+    visible_annotations,
+)
 from .edge_weights import WeightMapping, legend_text, map_edge_weights
 from .styles import LayoutOptions, NodeStyle, edge_glyph_preset_table
 from .style_rules import evaluate_style_rule_color, evaluate_style_rule_set
@@ -2384,7 +2389,12 @@ class ASCIIRenderer:
                     needed=mapping.merges_values,
                 )
             )
-        annotations.extend(self._render_annotations)
+        # Hints on how to fix what the notes report go after the notes.
+        annotations.extend(
+            sorted(
+                self._render_annotations, key=lambda note: note.kind == "layout_hint"
+            )
+        )
         return annotations
 
     @property
@@ -2398,7 +2408,10 @@ class ASCIIRenderer:
                 self._collect_annotations(),
                 self.options.annotations,
                 self.options.hidden_annotations,
-            )
+            ),
+            max_per_kind=(
+                None if self.options.annotations == "always" else MAX_SHOWN_PER_KIND
+            ),
         )
 
     def _with_annotations(self, text: str) -> str:
