@@ -182,6 +182,66 @@ class TestEdgeLabelPlacement(unittest.TestCase):
                 self.assertTrue(label in text or label in notes, label)
         self.assertIn(' "L0_6L"', text)
 
+    def crowded(self):
+        """26 nodes, 41 labelled edges; most labels don't fit by default."""
+        dag = nx.gnp_random_graph(30, 0.1, seed=3, directed=True)
+        graph = nx.DiGraph((u, v) for u, v in dag.edges() if u < v)
+        for u, v in graph.edges():
+            graph[u][v]["w"] = f"{u}>{v}"
+        return graph
+
+    def notes(self, renderer):
+        return renderer.render().split("\n\n", 1)[1].splitlines()
+
+    def test_unplaced_list_is_capped_then_counted(self):
+        renderer = self.renderer(self.crowded())
+        lines = self.notes(renderer)
+        unplaced = [n for n in renderer.annotations if n.kind == "unplaced_edge_label"]
+        self.assertGreater(len(unplaced), 10)
+        shown = [line for line in lines if line.startswith("Edge label not shown")]
+        self.assertEqual(len(shown), 10)
+        self.assertIn(
+            f"...and {len(unplaced) - 10} more edge labels not shown; "
+            '--annotations always (API: annotations="always") lists them all.',
+            lines,
+        )
+
+    def test_always_lists_every_unplaced_label(self):
+        renderer = self.renderer(self.crowded(), annotations="always")
+        lines = self.notes(renderer)
+        unplaced = [n for n in renderer.annotations if n.kind == "unplaced_edge_label"]
+        shown = [line for line in lines if line.startswith("Edge label not shown")]
+        self.assertEqual(len(shown), len(unplaced))
+        self.assertFalse(any(line.startswith("...and") for line in lines))
+
+    def test_hint_follows_the_notes_once(self):
+        lines = self.notes(self.renderer(self.crowded()))
+        hints = [line for line in lines if line.startswith("To make room")]
+        self.assertEqual(len(hints), 1)
+        self.assertTrue(lines[-1].startswith("To make room"))
+        self.assertIn("--node-spacing 8 --layer-spacing 6", hints[0])
+
+    def test_hint_can_be_hidden_on_its_own(self):
+        lines = self.notes(
+            self.renderer(self.crowded(), hidden_annotations=("layout-hint",))
+        )
+        self.assertFalse(any(line.startswith("To make room") for line in lines))
+        self.assertTrue(any(line.startswith("Edge label not shown") for line in lines))
+
+    def test_no_hint_when_every_label_fits(self):
+        graph = nx.DiGraph()
+        graph.add_edge("a", "b", w="ab")
+        renderer = self.renderer(graph)
+        renderer.render()
+        self.assertEqual(renderer.annotations, [])
+
+    def test_panels_report_one_hint(self):
+        renderer = self.renderer(
+            self.crowded(), constrained=True, target_canvas_width=40
+        )
+        text = renderer.render()
+        self.assertEqual(text.count("To make room for edge labels"), 1)
+
     def test_render_annotations_do_not_accumulate(self):
         renderer = self.renderer(labelled_chain(), **RECIPE)
         renderer.render()

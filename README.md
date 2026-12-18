@@ -162,7 +162,8 @@ The legend is an *annotation*: a note phart adds to the diagram so it doesn't mi
 Kinds:
 
 - `weight-legend`: what each line thickness stands for, when it stands for more than one weight.
-- `unplaced-edge-label`: an edge label phart couldn't place without cutting it or covering something else, e.g. `Edge label not shown (no room): a -> d: "SKIP"`. A label is never shown cut or partly overwritten.
+- `unplaced-edge-label`: an edge label phart couldn't place without cutting it or covering something else, e.g. `Edge label not shown (no room): a -> d: "SKIP"`. A label is never shown cut or partly overwritten. After 10 of these, the rest are counted in one line; `--annotations always` lists them all.
+- `layout-hint`: how to make room, shown when any label didn't fit.
 
 ## Text Pagination
 

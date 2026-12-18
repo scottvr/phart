@@ -449,6 +449,7 @@ def place_edge_labels(
             own_cells.setdefault(next(iter(owners)), []).append(cell)
 
     arrow = "->" if renderer.graph.is_directed() else "--"
+    unplaced = 0
     taken: Set[Tuple[int, int]] = set()
     for label in pending:
         own = own_cells.get(label.edge, [])
@@ -458,6 +459,7 @@ def place_edge_labels(
                 taken.update((cx, y) for cx in range(x, x + len(label.text)))
                 break
         else:
+            unplaced += 1
             start, end = label.edge
             renderer._render_annotations.append(
                 Annotation(
@@ -469,6 +471,18 @@ def place_edge_labels(
                     needed=True,
                 )
             )
+    if unplaced:
+        renderer._render_annotations.append(
+            Annotation(
+                kind="layout_hint",
+                text=(
+                    "To make room for edge labels, try more spacing "
+                    "(--node-spacing 8 --layer-spacing 6), panels "
+                    "(--constrained --target-canvas-width N) or --flow right."
+                ),
+                needed=True,
+            )
+        )
 
 
 def draw_edge(
