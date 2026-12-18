@@ -290,6 +290,10 @@ def main():
             "path",
             "--svg-font-path",
             "/tmp/test-font.ttf",
+            "--svg-cell-aspect",
+            "0.55",
+            "--svg-line-height",
+            "1.3",
             str(self.test_text_file),
         ]
         exit_code = main()
@@ -301,6 +305,8 @@ def main():
         call_kwargs = mock_renderer.render_svg.call_args.kwargs
         self.assertEqual(call_kwargs.get("text_mode"), "path")
         self.assertEqual(call_kwargs.get("font_path"), "/tmp/test-font.ttf")
+        self.assertEqual(call_kwargs.get("cell_aspect"), 0.55)
+        self.assertEqual(call_kwargs.get("line_height"), 1.3)
 
     def test_output_format_html(self):
         sys.argv = [

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="100" viewBox="0 0 150 100">
+  <rect x="0" y="0" width="150" height="100" fill="#000000" />
+  <g font-family="monospace" font-size="10" fill="#eeeeee" text-anchor="middle" xml:space="preserve">
+    <text x="45.00" y="8.00" fill="#00d7ff">┌</text>
+    <text x="55.00" y="8.00" fill="#00d7ff">─</text>
+    <text x="65.00" y="8.00" fill="#00d7ff">─</text>
+    <text x="75.00" y="8.00" fill="#00d7ff">─</text>
+    <text x="85.00" y="8.00" fill="#00d7ff">┐</text>
+    <text x="45.00" y="18.00" fill="#00d7ff">│</text>
+    <text x="65.00" y="18.00" fill="#00d7ff">a</text>
+    <text x="85.00" y="18.00" fill="#00d7ff">│</text>
+    <text x="45.00" y="28.00" fill="#00d7ff">└</text>
+    <text x="55.00" y="28.00" fill="#00d7ff">─</text>
+    <text x="65.00" y="28.00" fill="#00d7ff">─</text>
+    <text x="75.00" y="28.00" fill="#00d7ff">─</text>
+    <text x="85.00" y="28.00" fill="#00d7ff">┘</text>
+    <text x="25.00" y="38.00" fill="#00d7ff">┌</text>
+    <text x="35.00" y="38.00" fill="#00d7ff">─</text>
+    <text x="45.00" y="38.00" fill="#00d7ff">─</text>
+    <text x="55.00" y="38.00" fill="#00d7ff">─</text>
+    <text x="65.00" y="38.00" fill="#00d7ff">┴</text>
+    <text x="75.00" y="38.00" fill="#00d7ff">─</text>
+    <text x="85.00" y="38.00" fill="#00d7ff">─</text>
+    <text x="95.00" y="38.00" fill="#00d7ff">─</text>
+    <text x="105.00" y="38.00" fill="#00d7ff">─</text>
+    <text x="115.00" y="38.00" fill="#00d7ff">┐</text>
+    <text x="25.00" y="48.00" fill="#00d7ff">v</text>
+    <text x="115.00" y="48.00" fill="#00d7ff">v</text>
+    <text x="5.00" y="58.00" fill="#ffaf00">┌</text>
+    <text x="15.00" y="58.00" fill="#ffaf00">─</text>
+    <text x="25.00" y="58.00" fill="#ffaf00">─</text>
+    <text x="35.00" y="58.00" fill="#ffaf00">─</text>
+    <text x="45.00" y="58.00" fill="#ffaf00">┐</text>
+    <text x="95.00" y="58.00" fill="#87ff00">┌</text>
+    <text x="105.00" y="58.00" fill="#87ff00">─</text>
+    <text x="115.00" y="58.00" fill="#87ff00">─</text>
+    <text x="125.00" y="58.00" fill="#87ff00">─</text>
+    <text x="135.00" y="58.00" fill="#87ff00">┐</text>
+    <text x="5.00" y="68.00" fill="#ffaf00">│</text>
+    <text x="25.00" y="68.00" fill="#ffaf00">b</text>
+    <text x="45.00" y="68.00" fill="#ffaf00">│</text>
+    <text x="95.00" y="68.00" fill="#87ff00">│</text>
+    <text x="115.00" y="68.00" fill="#87ff00">c</text>
+    <text x="135.00" y="68.00" fill="#87ff00">│</text>
+    <text x="5.00" y="78.00" fill="#ffaf00">└</text>
+    <text x="15.00" y="78.00" fill="#ffaf00">─</text>
+    <text x="25.00" y="78.00" fill="#ffaf00">─</text>
+    <text x="35.00" y="78.00" fill="#ffaf00">─</text>
+    <text x="45.00" y="78.00" fill="#ffaf00">┘</text>
+    <text x="95.00" y="78.00" fill="#87ff00">└</text>
+    <text x="105.00" y="78.00" fill="#87ff00">─</text>
+    <text x="115.00" y="78.00" fill="#87ff00">─</text>
+    <text x="125.00" y="78.00" fill="#87ff00">─</text>
+    <text x="135.00" y="78.00" fill="#87ff00">┘</text>
+  </g>
+</svg>

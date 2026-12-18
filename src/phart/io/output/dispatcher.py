@@ -26,6 +26,8 @@ def render_renderer_output(
             font_path=config.svg_font_path,
             fg_color=config.svg_fg,
             bg_color=config.svg_bg,
+            cell_aspect=config.svg_cell_aspect,
+            line_height=config.svg_line_height,
         )
     if config.output_format == "html":
         return renderer.render_html(

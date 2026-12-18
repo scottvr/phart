@@ -2,6 +2,8 @@
 >
 > **Colour.** SVG output uses the same colours as the terminal: turn them on with `--colors` (`ansi_colors=True` in Python). `text` and `path` mode draw the same colours.
 >
+> **Which mode.** `path` mode looks the same everywhere, because the glyphs are in the file; with no `--svg-font-path` it uses the font matplotlib finds for `--svg-font-family` (DejaVu Sans Mono for the default `monospace`, which matplotlib ships). `text` mode is smaller, but the viewer picks the font, so line joins depend on it.
+>
 > **From Python**, call `ASCIIRenderer.render_svg()`; its parameters and a copy-paste recipe for a coloured SVG are in [python-api.md](python-api.md).
 
 # Under Development
@@ -79,13 +81,22 @@ renderer = ASCIIRenderer(G, ansi_colors=True, use_ascii=False)
 svg = renderer.render_svg(text_mode="path", font_family="Menlo", cell_px=14)
 ```
 
-`render_svg()` returns the document as a string. `--svg-cell-size`, `--svg-font-family`, `--svg-text-mode`, `--svg-font-path`, `--svg-fg` and `--svg-bg` are its `cell_px`, `font_family`, `text_mode`, `font_path`, `fg_color` and `bg_color` parameters.
+`render_svg()` returns the document as a string. `--svg-cell-size`, `--svg-font-family`, `--svg-text-mode`, `--svg-font-path`, `--svg-fg`, `--svg-bg`, `--svg-cell-aspect` and `--svg-line-height` are its `cell_px`, `font_family`, `text_mode`, `font_path`, `fg_color`, `bg_color`, `cell_aspect` and `line_height` parameters.
+
+## Cell shape
+
+Characters sit on a grid shaped like a terminal's: `--svg-cell-size` is the font size, and each cell is `--svg-cell-aspect` times that wide and `--svg-line-height` times that tall.
+
+- `text` mode defaults to 0.6 wide and 1.125 tall. That's the width of common monospace fonts, and short enough that `│` joins up in Menlo, DejaVu Sans Mono and Courier New. Monaco's `│` is only 0.85 em tall, so its vertical lines show gaps in `text` mode; use `path` mode, or `--svg-line-height 0.85`.
+- `path` mode takes both from the font: its character width, and the height of its `│` glyph, so lines join exactly.
+- `--svg-cell-aspect 1.0 --svg-line-height 1.0` gives the square cells phart used before 2.5.0, byte for byte in `text` mode. Square cells are what made lines look dashed and letters spaced out.
 
 ## Notes
 
 - `text` mode remains the default for speed and broad compatibility.
 - Node, edge, label and subgraph colours are drawn the same in `text` and `path` mode. (Before 2.3.2, `path` mode drew everything in the foreground colour.)
 - If a glyph is missing in the selected font, that character is skipped.
+- In `path` mode glyphs sit on a common baseline, as in a terminal. (Before 2.5.0 each glyph was centred in its cell, so `_` floated up to look like `-`.)
 
 ## Troubleshooting
 

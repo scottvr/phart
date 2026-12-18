@@ -18,7 +18,7 @@ from phart.io.output.files import write_to_file
 from pathlib import Path
 
 import tempfile
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 
 INTERNET_SUBGRAPH_DOT = """
@@ -993,14 +993,16 @@ class TestASCIIRenderer(unittest.TestCase):
         renderer = ASCIIRenderer(
             graph, options=LayoutOptions(use_ascii=True, ansi_colors=False)
         )
-        with patch.object(ASCIIRenderer, "_append_svg_glyph_paths") as mock_paths:
-            mock_paths.side_effect = lambda **kwargs: kwargs["lines"].append(
-                '  <path d="M0 0L1 1" />'
-            )
+        font = MagicMock(cell_aspect=0.6, line_height=1.2)
+        font.append_paths.side_effect = lambda lines, *args, **kwargs: lines.append(
+            '  <path d="M0 0L1 1" />'
+        )
+        with patch("phart.rendering.svg.GlyphFont.load", return_value=font):
             svg = renderer.render_svg(text_mode="path")
         self.assertIn("<svg", svg)
         self.assertIn("<path", svg)
-        mock_paths.assert_called_once()
+        font.append_paths.assert_called_once()
+        font.close.assert_called_once()
 
     def test_render_svg_invalid_text_mode_raises(self):
         graph = nx.DiGraph([("A", "B")])
