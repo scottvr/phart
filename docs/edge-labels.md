@@ -35,6 +35,8 @@ The lines under the diagram are [annotations](../README.md#annotations):
 - `unplaced-edge-label`: one line per label that wasn't drawn. After 10, the rest are counted in a single line (`...and 19 more edge labels not shown`); `--annotations always` (`annotations="always"`) lists them all, and `renderer.annotations` always has every one.
 - `layout-hint`: what to try. Hide either with `--hide-annotation` (`hidden_annotations`).
 
+Edges get the same treatment. When two nodes end up with no room between them for a line, the edge is listed as `Edge not drawn (no room): 3 -> 8` (kind `undrawn-edge`) instead of silently missing, and the same remedies apply. Self-loops are listed as `Edge not drawn (self-loop)`.
+
 ## Making room
 
 With the suggested spacing, every label fits:

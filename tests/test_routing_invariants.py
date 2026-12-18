@@ -250,5 +250,75 @@ class TestEdgeLabelPlacement(unittest.TestCase):
         self.assertEqual(kinds.count("unplaced_edge_label"), 1)
 
 
+class TestUndrawnEdges(unittest.TestCase):
+    def notes(self, graph, **options):
+        renderer = ASCIIRenderer(
+            graph, options=LayoutOptions(use_ascii=False, **options)
+        )
+        diagram, _, notes = renderer.render().partition("\n\n")
+        return diagram, notes.splitlines()
+
+    def test_edge_with_no_room_is_reported(self):
+        tree = nx.balanced_tree(2, 3, create_using=nx.DiGraph)
+        _, notes = self.notes(tree, flow_direction="left", bboxes=True, vpad=1)
+        self.assertIn("Edge not drawn (no room): 3 -> 8", notes)
+        self.assertTrue(notes[-1].startswith("To make room for edges,"))
+
+    def test_spacing_draws_them(self):
+        tree = nx.balanced_tree(2, 3, create_using=nx.DiGraph)
+        _, notes = self.notes(
+            tree,
+            flow_direction="left",
+            bboxes=True,
+            vpad=1,
+            node_spacing=8,
+            layer_spacing=6,
+        )
+        self.assertEqual(notes, [])
+
+    def test_self_loop_is_reported_with_its_label_and_no_hint(self):
+        graph = nx.DiGraph()
+        graph.add_edge("a", "a", w="me")
+        graph.add_edge("a", "b", w="ab")
+        diagram, notes = self.notes(graph, edge_label_attr="w")
+        self.assertEqual(notes, ['Edge not drawn (self-loop): a -> a "me"'])
+        self.assertNotIn("me", diagram)
+        self.assertIn("ab", diagram)
+
+    def test_every_invisible_edge_is_reported(self):
+        tree = nx.balanced_tree(2, 3, create_using=nx.DiGraph)
+        invisible_seen = 0
+        for strategy in ("auto", "bipartite", "circular"):
+            for flow in FLOWS:
+                with self.subTest(strategy=strategy, flow=flow):
+                    opts = LayoutOptions(
+                        use_ascii=False,
+                        layout_strategy=strategy,
+                        flow_direction=flow,
+                        bboxes=True,
+                        vpad=1,
+                    )
+                    renderer = ASCIIRenderer(tree, options=opts)
+                    trace = trace_render(renderer)
+                    node_cells = set().union(*trace.node_cells.values())
+                    for edge in trace.drawn_edges:
+                        cells = trace.edge_cells.get(edge, {})
+                        if any(cell not in node_cells for cell in cells):
+                            continue
+                        invisible_seen += 1
+                        self.assertTrue(
+                            any(
+                                note.kind == "undrawn_edge"
+                                and f": {edge[0]} -> {edge[1]}" in note.text
+                                for note in renderer.annotations
+                            ),
+                            edge,
+                        )
+                    self.assertFalse(
+                        [p for p in find_problems(trace) if ": not visible" in p]
+                    )
+        self.assertGreater(invisible_seen, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,8 +14,9 @@ Visibility is controlled by LayoutOptions:
   is no stderr warning in their place either.
 - hidden_annotations: kinds to hide whatever the mode, e.g. ("weight_legend",).
 
-Kinds: weight_legend (edge_weights.py); unplaced_edge_label (an edge label
-there was no room for) and layout_hint (how to make room), both from
+Kinds: weight_legend (edge_weights.py); undrawn_edge (an edge with no room
+to be drawn, or a self-loop), unplaced_edge_label (an edge label there was
+no room for) and layout_hint (how to make room), all from
 rendering/routing.py.
 
 ASCIIRenderer.annotations lists every annotation regardless of these
@@ -34,7 +35,10 @@ ANNOTATION_MODES = ("auto", "always", "none")
 MAX_SHOWN_PER_KIND = 10
 
 # How the "...and N more" line names the rest of a kind.
-_MORE_NOUNS = {"unplaced_edge_label": "edge labels not shown"}
+_MORE_NOUNS = {
+    "unplaced_edge_label": "edge labels not shown",
+    "undrawn_edge": "edges not drawn",
+}
 
 
 @dataclass(frozen=True)
