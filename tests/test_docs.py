@@ -1,7 +1,12 @@
-"""Checks on README.md, which PyPI renders as the package's project page."""
+"""Checks on README.md, which PyPI renders as the package's project page,
+and on the Python API reference."""
 
+import inspect
+import os
 import re
+import tempfile
 import unittest
+from dataclasses import fields
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
@@ -39,6 +44,52 @@ class TestReadmeLinks(unittest.TestCase):
         for path in REPO_PREFIX.findall(README):
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path).exists(), f"no such file: {path}")
+
+
+PYTHON_API = (ROOT / "docs" / "python-api.md").read_text(encoding="utf-8")
+
+
+class TestPythonApiReference(unittest.TestCase):
+    def test_every_layout_option_field_is_documented(self):
+        from phart import LayoutOptions
+
+        for field in fields(LayoutOptions):
+            if field.name.startswith("_") or not field.init:
+                continue
+            with self.subTest(field=field.name):
+                self.assertIn(f"| `{field.name}` |", PYTHON_API)
+
+    def test_every_public_renderer_method_is_documented(self):
+        from phart import ASCIIRenderer
+
+        for name, _ in inspect.getmembers(ASCIIRenderer, callable):
+            if name.startswith("_"):
+                continue
+            with self.subTest(method=name):
+                self.assertIn(f"{name}(", PYTHON_API)
+
+    def test_render_svg_parameters_are_documented(self):
+        from phart import ASCIIRenderer
+
+        for name in inspect.signature(ASCIIRenderer.render_svg).parameters:
+            if name == "self":
+                continue
+            with self.subTest(parameter=name):
+                self.assertIn(f"| `{name}` |", PYTHON_API)
+
+    def test_colored_svg_recipe_runs(self):
+        section = PYTHON_API.split("## Recipe", 1)[1]
+        code = re.search(r"```python\n(.*?)```", section, re.DOTALL).group(1)
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            os.chdir(tmp)
+            try:
+                exec(compile(code, "python-api.md recipe", "exec"), {})
+                svg = Path("graph.svg").read_text(encoding="utf-8")
+            finally:
+                os.chdir(cwd)
+        self.assertIn('fill="#ef8a17"', svg)
+        self.assertIn('fill="#0e1117"', svg)
 
 
 if __name__ == "__main__":

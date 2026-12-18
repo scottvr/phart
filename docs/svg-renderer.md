@@ -1,3 +1,9 @@
+> **Requirements.** The default `text` mode needs nothing extra. `path` mode needs `fonttools`, and unless you give it a font file with `--svg-font-path`, it also needs `matplotlib` to find the font by family name. `pip install phart[svg]` installs both.
+>
+> **Colour.** SVG output uses the same colours as the terminal: turn them on with `--colors` (`ansi_colors=True` in Python). `text` and `path` mode draw the same colours.
+>
+> **From Python**, call `ASCIIRenderer.render_svg()`; its parameters and a copy-paste recipe for a coloured SVG are in [python-api.md](python-api.md).
+
 # Under Development
 
 So I actually didn't mean to ship all of the new file parsers and writers while they're still experimental, but they're stable so when
@@ -64,10 +70,21 @@ phart --output-format svg \
   graph.dot > graph.svg
 ```
 
+### From Python
+
+```python
+from phart import ASCIIRenderer
+
+renderer = ASCIIRenderer(G, ansi_colors=True, use_ascii=False)
+svg = renderer.render_svg(text_mode="path", font_family="Menlo", cell_px=14)
+```
+
+`render_svg()` returns the document as a string. `--svg-cell-size`, `--svg-font-family`, `--svg-text-mode`, `--svg-font-path`, `--svg-fg` and `--svg-bg` are its `cell_px`, `font_family`, `text_mode`, `font_path`, `fg_color` and `bg_color` parameters.
+
 ## Notes
 
 - `text` mode remains the default for speed and broad compatibility.
-- In `path` mode, per-cell ANSI edge colors are preserved in the generated SVG.
+- Node, edge, label and subgraph colours are drawn the same in `text` and `path` mode. (Before 2.3.2, `path` mode drew everything in the foreground colour.)
 - If a glyph is missing in the selected font, that character is skipped.
 
 ## Troubleshooting

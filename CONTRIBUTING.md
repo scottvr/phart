@@ -6,6 +6,7 @@ Bug reports and pull requests are welcome. Usage questions and examples are best
 
 - **Links and images in `README.md` must be absolute URLs.** PyPI renders the README as the project page and resolves relative links against pypi.org, where they 404. Link to `https://github.com/scottvr/phart/blob/main/<file>` for files and `https://github.com/scottvr/phart/tree/main/<dir>` for directories. In-page anchors (`#section`) are fine. *Enforced by `tests/test_docs.py`, which also fails if such a link points at a file that doesn't exist, e.g. after a rename.*
 - **Every CLI flag that sets a `LayoutOptions` field is listed in [docs/api-options.md](https://github.com/scottvr/phart/blob/main/docs/api-options.md)** with its API equivalent. Most docs examples use the CLI, and this page is how API users translate them. *Enforced by `tests/test_cli.py`.*
+- **Every `LayoutOptions` field, public `ASCIIRenderer` method and `render_svg` parameter is listed in [docs/python-api.md](https://github.com/scottvr/phart/blob/main/docs/python-api.md)**, and the coloured-SVG recipe there must run. *Enforced by `tests/test_docs.py`.*
 - **phart shouldn't present misleading output silently.** If information can't be drawn (an edge, a label, a distinction between weights), raise an error, draw it some other way, or add an annotation (see `phart/annotations.py`). Diagnostics go to stderr; annotations are part of the diagram.
 
 ## Releasing

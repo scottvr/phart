@@ -20,6 +20,8 @@ print(ASCIIRenderer.from_dot(open("graph.dot").read(), options=options).render()
 
 Since 2.3.0 you can also pass any `LayoutOptions` field straight to `ASCIIRenderer`, e.g. `ASCIIRenderer(G, flow_direction="right", layer_spacing=4)`. Keywords are applied on top of `options=` if you give both, and a misspelled keyword raises `TypeError`.
 
+For the methods of `ASCIIRenderer` and the full list of `LayoutOptions` fields, with defaults and allowed values, see [python-api.md](python-api.md).
+
 The CLI and the API share the same defaults. When `phart` runs a Python script, flags you pass explicitly override the options the script sets.
 
 ## Flag to field
@@ -67,7 +69,7 @@ Flags that differ only in punctuation (`--node-spacing` and `node_spacing`) map 
 | `--bbox-multiline-labels` | `bbox_multiline_labels` | `True` |
 | `--bbox-singleline-labels` | `bbox_multiline_labels` | `False` |
 | `--subgraph-fit-edge-labels` | `subgraph_fit_edge_labels` | |
-| `--colors MODE` | `ansi_colors`, `edge_color_mode` | `ansi_colors=True, edge_color_mode=MODE`; `none` is `ansi_colors=False` |
+| `--colors MODE` | `ansi_colors`, `edge_color_mode` | `ansi_colors=True, edge_color_mode=MODE`. Modes: `source` (edge takes its source node's colour), `target` (its target's), `path` (each edge its own colour), `attr` (from `edge_color_rules`/`style_rules`). `none` is `ansi_colors=False` |
 | `--no-color-nodes` | `color_nodes` | `False` |
 | `--node-color` | `node_color` | |
 | `--label-color` | `label_color` | |
@@ -105,4 +107,19 @@ See [style-rules-spec.md](architecture/style-rules-spec.md) for the expression l
 
 ## Flags with no `LayoutOptions` field
 
-Output format, file and paging flags (`--output-format`, `--output`, `--paginate-*`, `--select-output-page-*`, `--list-pages`, `--write-pages`, `--function`, `--version`, and the `--svg-*` ones) control the `phart` command itself. In Python, call the matching method instead: `render()`, `render_svg()`, `render_html()`, `render_ditaa()`, `render_latex_markdown()`, `mermaid_out()`, `write_to_file()`.
+Output format, file and paging flags (`--output-format`, `--output`, `--paginate-*`, `--select-output-page-*`, `--list-pages`, `--write-pages`, `--function`, `--version`, and the `--svg-*` ones) control the `phart` command itself. In Python, call the matching method instead: `render()`, `render_svg()`, `render_html()`, `render_ditaa()`, `render_latex_markdown()`, `mermaid_out()`, `write_to_file()`. Their parameters are in [python-api.md](python-api.md#rendering).
+
+| CLI flag | Python |
+|---|---|
+| `--output-format svg` | `render_svg()` |
+| `--output-format html` | `render_html()` |
+| `--output-format ditaa` | `render_ditaa()` |
+| `--output-format ditaa-puml` | `render_ditaa(wrap_plantuml=True)` |
+| `--output-format latex-markdown` | `render_latex_markdown()` |
+| `--output-format mmd` | `mermaid_out()` |
+| `--svg-cell-size` | `render_svg(cell_px=...)` |
+| `--svg-font-family` | `render_svg(font_family=...)` |
+| `--svg-text-mode` | `render_svg(text_mode=...)` |
+| `--svg-font-path` | `render_svg(font_path=...)` |
+| `--svg-fg` | `render_svg(fg_color=...)`, `render_html(fg_color=...)`, `render_latex_markdown(fg_color=...)` |
+| `--svg-bg` | `render_svg(bg_color=...)`, `render_html(bg_color=...)` |

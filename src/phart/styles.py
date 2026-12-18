@@ -185,7 +185,7 @@ class LayoutOptions:
     binary_tree_layout: bool = field(default=False)  # Use binary tree positioning
     layout_strategy: str = field(
         default="auto"
-    )  # auto, bfs, bipartite, circular, hierarchical, planar, layered, kamada_kawai, spring, arf, spiral, shell, random, multipartite, vertical
+    )  # auto, bfs, bipartite, circular, hierarchical, planar, layered, kamada_kawai, spring, arf, spiral, shell, random, multipartite, vertical (hyphens accepted)
     constrained: bool = field(default=False)
     target_canvas_width: Optional[int] = field(default=None)
     target_canvas_height: Optional[int] = field(default=None)
@@ -424,7 +424,7 @@ class LayoutOptions:
             "layered",
         }:
             raise ValueError(
-                "layout_strategy must be one of: legacy, bfs, bipartite, circular, hierarchical, layered, "
+                "layout_strategy must be one of: auto, bfs, bipartite, circular, hierarchical, layered, "
                 "planar, kamada_kawai, spring, arf, spiral, shell, random, multipartite, vertical"
             )
         if self.target_canvas_width is not None:

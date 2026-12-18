@@ -21,6 +21,8 @@
 
 ---
 
+Documentation index: [docs/README.md](./README.md). Python API reference: [python-api.md](./python-api.md).
+
 Design/spec references:
 
 - [CLI Runtime Architecture Walkthrough (First Pass)](./architecture/cli-runtime-architecture.md)

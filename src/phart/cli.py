@@ -314,7 +314,7 @@ def parse_args() -> tuple[argparse.Namespace, list[str], set[str], list[str]]:
         default="text",
         help=(
             "Output format: text (default), ditaa, ditaa-puml, "
-            "svg, html, mmmd, or latex-markdown"
+            "svg, html, mmd, or latex-markdown"
         ),
     )
     parser.add_argument(
