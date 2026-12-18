@@ -74,8 +74,11 @@ def svg_document(
 
         lines: List[str] = [
             '<?xml version="1.0" encoding="UTF-8"?>',
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w}" height="{svg_h}" '
-            f'viewBox="0 0 {svg_w} {svg_h}">',
+            # Path mode places glyphs with <use xlink:href>: SVG 1.1 viewers
+            # only know the xlink form, and SVG 2 viewers still accept it.
+            '<svg xmlns="http://www.w3.org/2000/svg"'
+            + (' xmlns:xlink="http://www.w3.org/1999/xlink"' if font else "")
+            + f' width="{svg_w}" height="{svg_h}" viewBox="0 0 {svg_w} {svg_h}">',
             f'  <rect x="0" y="0" width="{svg_w}" height="{svg_h}" '
             f'fill="{html_escape(bg_color)}" />',
         ]
@@ -231,7 +234,7 @@ class GlyphFont:
                 ty = y * row_h + baseline
                 fill = _cell_fill(color_canvas, x, y, fg_color)
                 uses_by_fill.setdefault(fill, []).append(
-                    f'<use href="#{glyph_id}" x="{_px(tx)}" y="{_px(ty)}"/>'
+                    f'<use xlink:href="#{glyph_id}" x="{_px(tx)}" y="{_px(ty)}"/>'
                 )
         lines.append("  <defs>")
         lines.extend(defs)
