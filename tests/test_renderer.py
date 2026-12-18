@@ -646,6 +646,66 @@ class TestASCIIRenderer(unittest.TestCase):
             [("a", "c"), ("b", "d")],
         )
 
+    def _drawn_subgraph_names(self, dot: str) -> list:
+        renderer = ASCIIRenderer.from_dot(dot)
+        metadata = renderer.graph.graph.get("_phart_subgraphs") or {}
+        return [sg["name"] for sg in metadata.get("subgraphs", [])], renderer
+
+    def test_from_dot_draws_only_clusters_like_graphviz(self):
+        names, renderer = self._drawn_subgraph_names(
+            """
+            digraph G {
+                { rank = same; a; b; }
+                subgraph plain { c; d; }
+                subgraph cluster_x { e; f; }
+                subgraph CLUSTER_upper { g; }
+                subgraph flagged { cluster = true; h; }
+                a -> c; c -> e; e -> g; g -> h; b -> f;
+            }
+            """
+        )
+        self.assertEqual(sorted(names), ["CLUSTER_upper", "cluster_x", "flagged"])
+        # Nodes in groups that aren't drawn are still in the graph.
+        self.assertTrue({"a", "b", "c", "d"} <= set(renderer.graph.nodes))
+
+    def test_rank_group_draws_no_box(self):
+        dot = "digraph G { { rank = same; a; b; } a -> c; b -> c; }"
+        plain = "digraph G { a -> c; b -> c; }"
+        self.assertEqual(
+            ASCIIRenderer.from_dot(dot).render(), ASCIIRenderer.from_dot(plain).render()
+        )
+
+    def test_cluster_inside_a_plain_group_is_still_drawn(self):
+        names, renderer = self._drawn_subgraph_names(
+            """
+            digraph G {
+                subgraph outer { subgraph cluster_inner { a; b; } c; }
+                a -> b; b -> c;
+            }
+            """
+        )
+        self.assertEqual(names, ["cluster_inner"])
+        metadata = renderer.graph.graph["_phart_subgraphs"]
+        (inner,) = metadata["subgraphs"]
+        self.assertIsNone(inner["parent"])
+        self.assertEqual(inner["depth"], 0)
+        self.assertEqual(metadata["root_subgraphs"], [inner["id"]])
+        self.assertEqual(metadata["node_to_path"]["a"], [inner["id"]])
+        self.assertEqual(metadata["node_to_path"]["c"], [])
+
+    def test_edge_to_a_plain_subgraph_name_still_connects(self):
+        dot = """
+        digraph G {
+            subgraph group { a; b; }
+            x -> group;
+        }
+        """
+        names, renderer = self._drawn_subgraph_names(dot)
+        self.assertEqual(names, [])
+        self.assertTrue(renderer.graph.has_edge("x", "a"))
+        self.assertTrue(renderer.graph.has_edge("x", "b"))
+        self.assertNotIn("group", renderer.graph)
+
     def test_render_shows_subgraph_titles_without_node_bboxes(self):
         dot_string = INTERNET_SUBGRAPH_DOT
         renderer = ASCIIRenderer.from_dot(

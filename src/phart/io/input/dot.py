@@ -63,9 +63,69 @@ class _SubgraphInfo:
     parent: Optional[str]
     depth: int
     order: int
+    # Drawn as a box. Graphviz boxes only clusters; other subgraphs, such as
+    # { rank = same; ... }, only guide its layout.
+    is_cluster: bool = False
     children: List[str] = field(default_factory=list)
     direct_nodes: Set[str] = field(default_factory=set)
     all_nodes: Set[str] = field(default_factory=set)
+
+
+def _is_cluster(name: str, attrs: Dict[str, Any]) -> bool:
+    """Graphviz's rule: the name starts with "cluster" (any case), or, since
+    Graphviz 7, the subgraph sets cluster=true."""
+    flag = str(attrs.get("cluster", "")).strip().strip('"').lower()
+    return name.lower().startswith("cluster") or flag in ("true", "1", "yes")
+
+
+def _drawn_subgraphs(
+    subgraphs: Dict[str, _SubgraphInfo],
+    node_to_path: Dict[str, Tuple[str, ...]],
+) -> Tuple[Dict[str, _SubgraphInfo], Dict[str, Tuple[str, ...]]]:
+    """Only the clusters, each under its nearest cluster ancestor."""
+    kept = {sid for sid, info in subgraphs.items() if info.is_cluster}
+
+    def cluster_parent(info: _SubgraphInfo) -> Optional[str]:
+        parent = info.parent
+        while parent is not None and parent not in kept:
+            parent = subgraphs[parent].parent if parent in subgraphs else None
+        return parent
+
+    drawn: Dict[str, _SubgraphInfo] = {}
+    for sid in kept:
+        info = subgraphs[sid]
+        drawn[sid] = _SubgraphInfo(
+            id=info.id,
+            name=info.name,
+            label=info.label,
+            parent=cluster_parent(info),
+            depth=0,
+            order=info.order,
+            is_cluster=True,
+            direct_nodes=set(info.direct_nodes),
+            all_nodes=set(info.all_nodes),
+        )
+    for info in sorted(drawn.values(), key=lambda item: item.order):
+        if info.parent is not None:
+            drawn[info.parent].children.append(info.id)
+    for info in drawn.values():
+        depth, parent = 0, info.parent
+        while parent is not None:
+            depth, parent = depth + 1, drawn[parent].parent
+        info.depth = depth
+    # A node directly in a non-cluster group is directly in the cluster
+    # around that group.
+    for sid, info in subgraphs.items():
+        if sid in kept:
+            continue
+        holder = cluster_parent(info)
+        if holder is not None:
+            drawn[holder].direct_nodes |= info.direct_nodes
+    paths = {
+        node: tuple(sid for sid in path if sid in kept)
+        for node, path in node_to_path.items()
+    }
+    return drawn, paths
 
 
 def _iter_pairings(
@@ -207,6 +267,7 @@ def _extract_subgraph_data(root_graph: Any) -> Dict[str, Any]:
                 parent=parent_id,
                 depth=len(context_path),
                 order=order_counter,
+                is_cluster=_is_cluster(subgraph_name, subgraph_attrs),
             )
             order_counter += 1
 
@@ -352,6 +413,15 @@ def _build_graph_from_dot(root_graph: Any) -> nx.DiGraph:
                 directed=is_directed,
             )
 
+    # Edges above were resolved against every subgraph, so an edge naming
+    # one still works; only clusters are drawn.
+    subgraphs, node_to_path = _drawn_subgraphs(subgraphs, node_to_path)
+    name_to_id = {
+        name: sid
+        for name, sid in extracted["name_to_primary_id"].items()
+        if sid in subgraphs
+    }
+
     serialized_subgraphs = []
     for info in sorted(subgraphs.values(), key=lambda item: (item.depth, item.order)):
         serialized_subgraphs.append(
@@ -378,7 +448,7 @@ def _build_graph_from_dot(root_graph: Any) -> nx.DiGraph:
         "subgraphs": serialized_subgraphs,
         "root_subgraphs": root_subgraphs,
         "node_to_path": {node: list(path) for node, path in node_to_path.items()},
-        "name_to_id": dict(extracted["name_to_primary_id"]),
+        "name_to_id": name_to_id,
     }
     return graph
 
