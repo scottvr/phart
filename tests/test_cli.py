@@ -308,6 +308,16 @@ def main():
         self.assertEqual(call_kwargs.get("cell_aspect"), 0.55)
         self.assertEqual(call_kwargs.get("line_height"), 1.3)
 
+    @patch("phart.cli.load_renderer_from_file")
+    def test_layout_accepts_python_spelling(self, mock_load_renderer):
+        mock_load_renderer.return_value.render.return_value = "ok\n"
+        for spelling in ("kamada_kawai", "kamada-kawai"):
+            with self.subTest(spelling=spelling):
+                sys.argv = ["phart", "--layout", spelling, str(self.test_text_file)]
+                self.assertEqual(main(), 0)
+                options = mock_load_renderer.call_args.kwargs["options"]
+                self.assertEqual(options.layout_strategy, "kamada_kawai")
+
     def test_output_format_html(self):
         sys.argv = [
             "phart",
