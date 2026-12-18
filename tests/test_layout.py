@@ -2,9 +2,11 @@
 
 import math
 import unittest
+import warnings
 
 import networkx as nx  # type: ignore
 
+from phart import ASCIIRenderer
 from phart.layout import LayoutManager
 from phart.styles import LayoutOptions, NodeStyle
 
@@ -782,3 +784,37 @@ class TestLayoutManager(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVerticalStrategy(unittest.TestCase):
+    """'vertical' is a legacy triad layout: it places exactly three nodes."""
+
+    def render(self, graph):
+        renderer = ASCIIRenderer(
+            graph, options=LayoutOptions(use_ascii=False, layout_strategy="vertical")
+        )
+        return renderer.render()
+
+    def test_other_graphs_use_auto_with_a_warning_instead_of_losing_nodes(self):
+        graphs = {
+            "two nodes": nx.DiGraph([("a", "b")]),
+            "four nodes": nx.DiGraph([(0, 1), (1, 2), (2, 3)]),
+            "undirected triad": nx.path_graph(3),
+        }
+        for name, graph in graphs.items():
+            with self.subTest(graph=name):
+                with self.assertWarnsRegex(UserWarning, "only lays out 3-node"):
+                    text = self.render(graph)
+                auto = ASCIIRenderer(
+                    graph, options=LayoutOptions(use_ascii=False)
+                ).render()
+                self.assertEqual(text, auto)
+                for node in graph.nodes:
+                    self.assertIn(f"[{node}]", text)
+
+    def test_three_node_digraph_is_unchanged_and_silent(self):
+        graph = nx.DiGraph([(0, 1), (0, 2)])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            text = self.render(graph)
+        self.assertEqual(text, "   [0]\n ┌──┴───┐\n v      v\n[1]    [2]\n\n")

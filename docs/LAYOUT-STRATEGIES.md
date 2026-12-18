@@ -4,7 +4,7 @@ Supported modes are below. Each name is the exact value to pass: `phart --layout
 
 - **auto** (default) - This is the original PHART hierarchical layout method with explicit handling of triads vertically.
 - **hierarchical** - This is the legacy hierarchical layout. Falls back to "layered" if cycle detected.
-- **vertical** - This is the legacy "vertical" strategy implemented for explicit handling of triangle graphs.
+- **vertical** - Legacy, for 3-node directed graphs only (triads): one node on top, two below. `auto` already uses it for those. On any other graph phart warns and uses `auto` instead.
 - **layered** - Most strategies have this as a fallback. Nodes are assigned to topological layers (for DAGs) or BFS-like depth layers (for cyclic/non-DAG directed graphs), then centered per layer.
 - **bfs** - Breadth-First Search
 - **bipartite** - Arrange the node in two straight lines.
