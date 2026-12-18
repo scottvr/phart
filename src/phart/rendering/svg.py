@@ -199,11 +199,43 @@ class GlyphFont:
         row_h: float,
         fg_color: str,
     ) -> None:
-        """One ``<path>`` per non-space cell, each glyph on the row's baseline."""
+        """Each glyph once in ``<defs>``, then a ``<use>`` per non-space cell,
+        each on the row's baseline. Repeating the outline in every cell made
+        a large graph's SVG several times bigger."""
         scale = float(cell_px) / float(self.units_per_em)
         # Centre the font's line box in the row, then put the baseline where
         # the font's top falls.
         baseline = (row_h - (self.top - self.bottom) * scale) / 2 + self.top * scale
+        glyph_ids: Dict[str, str] = {}
+        defs: List[str] = []
+        # Cells grouped by colour, so each <use> needn't repeat it.
+        uses_by_fill: Dict[str, List[str]] = {}
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch == " ":
+                    continue
+                outline = self.outline(ch)
+                if outline is None:
+                    continue
+                glyph_id = glyph_ids.get(ch)
+                if glyph_id is None:
+                    glyph_id = f"pg{len(glyph_ids)}"
+                    glyph_ids[ch] = glyph_id
+                    path_data, _ = outline
+                    defs.append(
+                        f'    <path id="{glyph_id}" d="{html_escape(path_data)}" '
+                        f'transform="scale({scale:.6f} {-scale:.6f})" />'
+                    )
+                advance = self._advance(ch) or cell_w / scale
+                tx = x * cell_w + (cell_w - advance * scale) / 2
+                ty = y * row_h + baseline
+                fill = _cell_fill(color_canvas, x, y, fg_color)
+                uses_by_fill.setdefault(fill, []).append(
+                    f'<use href="#{glyph_id}" x="{_px(tx)}" y="{_px(ty)}"/>'
+                )
+        lines.append("  <defs>")
+        lines.extend(defs)
+        lines.append("  </defs>")
         lines.append(
             "  <g "
             f'fill="{html_escape(fg_color)}" '
@@ -212,23 +244,10 @@ class GlyphFont:
             f'data-svg-font="{html_escape(os.path.basename(self.resolved_path))}" '
             'xml:space="preserve">'
         )
-        for y, row in enumerate(rows):
-            for x, ch in enumerate(row):
-                if ch == " ":
-                    continue
-                outline = self.outline(ch)
-                if outline is None:
-                    continue
-                path_data, _ = outline
-                advance = self._advance(ch) or cell_w / scale
-                tx = x * cell_w + (cell_w - advance * scale) / 2
-                ty = y * row_h + baseline
-                fill = _cell_fill(color_canvas, x, y, fg_color)
-                lines.append(
-                    f'    <path d="{html_escape(path_data)}" fill="{html_escape(fill)}" '
-                    f'transform="translate({tx:.2f} {ty:.2f}) '
-                    f'scale({scale:.6f} {-scale:.6f})" />'
-                )
+        for fill, uses in uses_by_fill.items():
+            lines.append(f'    <g fill="{html_escape(fill)}">')
+            lines.extend(f"      {use}" for use in uses)
+            lines.append("    </g>")
 
 
 def resolve_svg_font_path(*, font_family: str, font_path: Optional[str]) -> str:
