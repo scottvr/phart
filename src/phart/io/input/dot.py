@@ -35,7 +35,7 @@ def _unquote_dot_attrs(attrs: Dict[str, Any]) -> Dict[str, Any]:
     return {key: _unquote_dot_value(value) for key, value in attrs.items()}
 
 
-def _natural_key(value: Any) -> Tuple[Tuple[Any, ...], ...]:
+def _natural_key(value: Any) -> Tuple[Any, ...]:
     text = str(value)
     chunks = re.findall(r"\d+|\D+", text.casefold())
     tokens: List[Tuple[Any, ...]] = []
@@ -44,7 +44,9 @@ def _natural_key(value: Any) -> Tuple[Tuple[Any, ...], ...]:
             tokens.append((0, int(chunk), chunk))
         else:
             tokens.append((1, chunk))
-    return tuple(tokens)
+    # Names that differ only in case ("d", "D") compare equal above; the
+    # exact text breaks the tie so the order doesn't depend on set order.
+    return (tuple(tokens), text)
 
 
 @dataclass

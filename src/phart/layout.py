@@ -17,6 +17,26 @@ from .rendering import nodes as nodes_mod
 from .styles import LayoutOptions
 
 
+def _ordered_subgraph(graph: Any, nodes: Any) -> Any:
+    """Copy of ``graph`` restricted to ``nodes``, in the graph's node order."""
+    keep = set(nodes)
+    order = [n for n in graph.nodes() if n in keep]
+    sub = graph.__class__()
+    sub.graph.update(graph.graph)
+    sub.add_nodes_from((n, dict(graph.nodes[n])) for n in order)
+    if graph.is_multigraph():
+        sub.add_edges_from(
+            (u, v, k, dict(d))
+            for u, v, k, d in graph.edges(order, keys=True, data=True)
+            if v in keep
+        )
+    else:
+        sub.add_edges_from(
+            (u, v, dict(d)) for u, v, d in graph.edges(order, data=True) if v in keep
+        )
+    return sub
+
+
 @dataclass(frozen=True)
 class CrossPartitionEdge:
     source_partition: int
@@ -1428,16 +1448,17 @@ class LayoutManager:
         layers (for cyclic/non-DAG directed graphs), then centered per layer.
         """
 
-        components = (
-            [
-                graph.subgraph(nodes).copy()
-                for nodes in nx.weakly_connected_components(graph)
-            ]
-            if graph.is_directed()
-            else [
-                graph.subgraph(nodes).copy() for nodes in nx.connected_components(graph)
-            ]
-        )
+        # networkx returns each component as a set, and graph.subgraph()
+        # iterates that set, so node order would follow string hashing and
+        # change from run to run. Keep the graph's own order instead.
+        components = [
+            _ordered_subgraph(graph, nodes)
+            for nodes in (
+                nx.weakly_connected_components(graph)
+                if graph.is_directed()
+                else nx.connected_components(graph)
+            )
+        ]
         components.sort(
             key=lambda comp: (
                 self._node_sort_key(
