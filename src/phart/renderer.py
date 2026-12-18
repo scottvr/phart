@@ -1541,7 +1541,13 @@ class ASCIIRenderer:
         return node_id
 
     def _format_connector_edge_ref(self, u: Any, v: Any) -> str:
-        return f"{self._format_connector_node_ref(u)}->{self._format_connector_node_ref(v)}"
+        ref = f"{self._format_connector_node_ref(u)}->{self._format_connector_node_ref(v)}"
+        # A cross-panel edge is only drawn as this reference, so it carries
+        # the edge's label too; otherwise the label would be lost.
+        label = self._resolve_edge_label_text(u, v)
+        if label:
+            ref += f' "{label}"'
+        return ref
 
     def _connector_compaction_enabled(self) -> bool:
         mode = (
