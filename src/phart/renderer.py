@@ -2480,13 +2480,13 @@ class ASCIIRenderer:
         fg_color: str,
     ) -> None:
         svg_mod.append_svg_glyph_paths(
-            #    renderer=self,
             lines=lines,
             rows=rows,
             cell_px=cell_px,
             font_family=font_family,
             font_path=font_path,
             fg_color=fg_color,
+            color_canvas=self._color_canvas,
         )
 
     @staticmethod
