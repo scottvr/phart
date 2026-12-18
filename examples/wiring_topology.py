@@ -11,6 +11,11 @@ NeoPixel.
     python examples/wiring_topology.py              # Unicode text
     python examples/wiring_topology.py --ascii      # 7-bit ASCII
     python examples/wiring_topology.py --svg > wiring.svg
+    python examples/wiring_topology.py --color      # ANSI colours
+
+or through phart's CLI, which turns the coloured text into any output format:
+
+    phart examples/wiring_topology.py --output-format svg -- --color
 """
 
 import argparse
@@ -91,8 +96,8 @@ def options(use_ascii: bool, colored: bool, arrows: str = "ascii") -> LayoutOpti
     )
 
 
-def render_text(use_ascii: bool) -> str:
-    renderer = ASCIIRenderer(build(), options=options(use_ascii, colored=False))
+def render_text(use_ascii: bool, colored: bool = False) -> str:
+    renderer = ASCIIRenderer(build(), options=options(use_ascii, colored=colored))
     return renderer.render() + "\n" + LEGEND
 
 
@@ -111,9 +116,11 @@ def render_svg() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--ascii", action="store_true", help="7-bit ASCII text")
+    parser.add_argument("--color", action="store_true", help="ANSI colours")
     parser.add_argument("--svg", action="store_true", help="SVG instead of text")
     args = parser.parse_args()
-    sys.stdout.write(render_svg() if args.svg else render_text(args.ascii))
+    text = render_svg() if args.svg else render_text(args.ascii, args.color)
+    sys.stdout.write(text)
     return 0
 
 
