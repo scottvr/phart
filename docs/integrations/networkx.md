@@ -12,9 +12,8 @@ print(ASCIIRenderer(G).render())
 
 Node and edge attributes carry through:
 
-- `label` on a node or edge is shown with `--labels` (`node_labels=True`, `edge_labels=True`); other attributes can be shown or combined into multi-line labels ([styling](../guide/styling.md)).
-- `color` on an edge is used with `--colors attr` (`edge_color_mode="attr"`).
-- Any attribute can drive colours, glyphs and decorations through [style rules](../architecture/style-rules-spec.md), e.g. `--style-rule 'edge: weight > 5 -> preset=thick'`.
+- `label` on a node or edge is shown with `--labels` (`use_labels=True`); other attributes can be shown instead (`--node-labels ATTR`, `--edge-labels ATTR`) or combined into multi-line labels ([styling](../guide/styling.md)).
+- Any attribute can drive colours, glyphs and decorations through [style rules](../architecture/style-rules-spec.md), e.g. `--style-rule 'edge: weight > 5 -> preset=thick'`, or colour edges by value with `--colors attr --edge-color-rule color:red=red,blue=blue`.
 - A numeric edge attribute can set line thickness: `--edge-weight weight` ([styling](../guide/styling.md#edge-weights-as-line-thickness-230)).
 
 phart also reads [DOT](dot.md) and [GraphML](graphml.md) files, and Python scripts that build a graph ([CLI](../guide/cli.md#python-files)).

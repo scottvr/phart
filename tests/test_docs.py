@@ -197,3 +197,20 @@ class TestReadmeQuickStart(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             exec(code, {})
         self.assertEqual(out.getvalue().rstrip("\n"), shown.rstrip("\n"))
+
+
+class TestDocSamples(unittest.TestCase):
+    def test_sample_output_matches_what_phart_prints(self):
+        tool = _load_tool("update_doc_samples")
+        for page in tool.PAGES:
+            for match, actual in tool.samples(page):
+                spec = match.group("spec")
+                with self.subTest(page=page.name, sample=spec):
+                    _, shown = tool.split_prompt(match.group("body"))
+                    self.assertEqual(
+                        shown,
+                        actual,
+                        f"{page.name}: the sample for '{spec}' differs from "
+                        "what phart prints now. If that's intended, run: "
+                        "python tools/update_doc_samples.py",
+                    )

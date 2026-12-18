@@ -8,25 +8,33 @@ See [installation](../getting-started/installation.md#dot-files-need-pydot) for 
 
 ## DOT Example
 
-```bash
-$ python
->>> from phart import ASCIIRenderer
->>> import networkx as nx
->>> dot = '''
-... digraph G {
-...     A -> B
-...     B -> C
-... }
-... '''
->>> renderer = ASCIIRenderer.from_dot(dot)
->>> print(renderer.render())
+```python
+from phart import ASCIIRenderer
+
+dot = """
+digraph G {
+    A -> B
+    B -> C
+    C -> D
+}
+"""
+renderer = ASCIIRenderer.from_dot(dot)
+print(renderer.render())
+```
+
+<!-- sample-output: python -->
+
+```
 [A]
  │
- ↓
+ v
 [B]
  │
- ↓
+ v
 [C]
+ │
+ v
+[D]
 ```
 
 ## Note on DOT format support:

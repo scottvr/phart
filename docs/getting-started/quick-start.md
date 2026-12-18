@@ -39,14 +39,15 @@ def demonstrate_basic_graph():
 
 which will output this very underwhelming diagram:
 
+<!-- sample-output: python demonstrate_basic_graph() -->
+
 ```
 Basic Directed Graph:
-
    [A]
- +--+---+
+ ┌──┴───┐
  v      v
 [B]    [C]
- +--+---+
+ └──┬───┘
     v
    [D]
 ```
@@ -73,13 +74,15 @@ and when we run that tiny script, we see:
 $ python balanced_tree.py
 ```
 
+<!-- sample-output: python -->
+
 ```
           [0]
     ┌──────┴──────┐
-    ↓             ↓
+    v             v
    [1]           [2]
  ┌──┴───┐      ┌──┴───┐
- ↓      ↓      ↓      ↓
+ v      v      v      v
 [3]    [4]    [5]    [6]
 ```
 
@@ -120,14 +123,16 @@ if __name__ == "__main__":
 
 This will output:
 
+<!-- sample-output: python -->
+
 ```
 Circular Dependencies:
              [package_a]
-           ┌──────┼───────┐
-           ↓      ↑       ↓
+           ┌──────^───────┐
+           v      │       v
       [package_b] │  [requests]
     ┌──────┴──────┼───────┴─────┐
-    ↓             │             ↓
+    v             v             v
 [certifi]    [package_c]    [urllib3]
 ```
 

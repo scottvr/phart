@@ -52,7 +52,7 @@ Requires Python >= 3.10 and NetworkX >= 3.3.
 pip install phart
 ```
 
-Optional extras: `phart[extra]` for DOT files (pydot), `phart[svg]` for SVG glyph outlines, or `phart[all]`. See [installation](https://github.com/scottvr/phart/blob/main/docs/getting-started/installation.md).
+Optional extras: `phart[examples]` for DOT files (pydot), `phart[svg]` for SVG glyph outlines, or `phart[all]`. See [installation](https://github.com/scottvr/phart/blob/main/docs/getting-started/installation.md).
 
 ## Quick start
 
