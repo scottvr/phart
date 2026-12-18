@@ -53,6 +53,8 @@ test = [
     'pytest-cov>=4.0',
     "phart[svg]",
     "phart[examples]",
+    # kamada_kawai needs it; without it phart quietly uses spring instead.
+    'scipy',
     'types-networkx',
     'types-PyYAML',
 ]
