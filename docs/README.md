@@ -53,6 +53,7 @@ The [project README](../README.md) has the overview, pictures and a quick start.
 | ------------------------------------------ | ------------------------------------------------------- |
 | [about/why-phart.md](about/why-phart.md)   | Why "PHART"?                                            |
 | [about/history.md](about/history.md)       | How the features arrived                                |
+| [about/used-by.md](about/used-by.md)       | Projects known to use phart                             |
 | [rainbow-coloring.md](rainbow-coloring.md) | The NetworkX gallery's rainbow coloring, drawn by phart |
 | [TRIADIC-CENSUS.md](TRIADIC-CENSUS.md)     | Worked example: the 16 triad types                      |
 | [cling.md](cling.md)                       | Notes on a changelog-from-git-history tool              |

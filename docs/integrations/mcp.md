@@ -23,4 +23,6 @@ Notes phart adds under a drawing ([annotations](../guide/annotations.md)), such 
 
 ## Projects using phart
 
-Links to projects that use phart this way will be collected here.
+- [agent-stack-public](https://github.com/grahama1970/agent-stack-public): agent skills, including [`phart-dag-chart`](https://github.com/grahama1970/agent-stack-public/tree/main/skills/phart-dag-chart), which renders DAG contracts and execution receipts as terminal charts, and [`phart-renderer`](https://github.com/grahama1970/agent-stack-public/tree/main/skills/ask/phart-renderer).
+
+More projects that use phart, agent or not: [projects using phart](../about/used-by.md).

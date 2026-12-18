@@ -27,4 +27,4 @@ It draws NetworkX graphs, DOT and GraphML files as text, in plain ASCII or Unico
 
 ## About
 
-[Why "PHART"?](about/why-phart.md), [history](about/history.md), [rainbow coloring](rainbow-coloring.md), [the triadic census](TRIADIC-CENSUS.md), [cling](cling.md)
+[Why "PHART"?](about/why-phart.md), [history](about/history.md), [projects using phart](about/used-by.md), [rainbow coloring](rainbow-coloring.md), [the triadic census](TRIADIC-CENSUS.md), [cling](cling.md)
