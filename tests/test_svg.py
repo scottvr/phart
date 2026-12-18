@@ -23,9 +23,12 @@ except ImportError:  # pragma: no cover - fonttools ships with phart[test]
 DATA = Path(__file__).parent / "data"
 _SIZE_RE = re.compile(r'<svg [^>]*width="([\d.]+)" height="([\d.]+)"')
 _TEXT_XY_RE = re.compile(r'<text x="([\d.]+)" y="([\d.]+)"')
-_PATH_T_RE = re.compile(r"translate\(([-\d.]+) ([-\d.]+)\)")
+_USE_XY_RE = re.compile(r'<use [^>]*x="([-\d.]+)" y="([-\d.]+)"')
 
-_FILL_RE = re.compile(r'<(?:text|path)\b[^>]*\bfill="(#[0-9a-fA-F]{6})"')
+# text mode colours each <text>; path mode groups the <use>s by colour.
+_FILL_RE = re.compile(
+    r'<text\b[^>]*\bfill="(#[0-9a-fA-F]{6})"|<g fill="(#[0-9a-fA-F]{6})">\s*<use'
+)
 
 
 def _write_box_font(path: Path) -> None:
@@ -58,7 +61,7 @@ def _write_box_font(path: Path) -> None:
 
 
 def _glyph_colors(svg: str) -> set:
-    return set(_FILL_RE.findall(svg))
+    return {text or group for text, group in _FILL_RE.findall(svg)}
 
 
 @unittest.skipIf(FontBuilder is None, "fonttools is required for SVG path mode")
@@ -204,7 +207,7 @@ class TestSvgPathModeGeometry(unittest.TestCase):
         )
         self.assertEqual(_size(svg), (self.columns * 12.0, self.rows * 14.0))
         # Every glyph in a row shares the row's baseline.
-        baselines = sorted({float(ty) for _, ty in _PATH_T_RE.findall(svg)})
+        baselines = sorted({float(ty) for _, ty in _USE_XY_RE.findall(svg)})
         for ty in baselines:
             self.assertAlmostEqual((ty - 14.0) / 14.0, round((ty - 14.0) / 14.0))
 
