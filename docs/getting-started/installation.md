@@ -30,7 +30,7 @@ If installing from PyPI instead of source, use `pip install 'phart[all]'` (or an
 
 ## DOT files need pydot
 
-Reading `.dot` / `.gv` files uses pydot, which comes with the `extra` group:
+Reading `.dot` / `.gv` files uses pydot, which comes with the `examples` group (`pip install 'phart[examples]'`). The `extra` group below includes it too, along with pygraphviz, which needs Graphviz installed to build:
 
 ```bash
 pip install phart[extra]

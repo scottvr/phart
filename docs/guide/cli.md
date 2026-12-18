@@ -16,6 +16,8 @@ We can test other options, without having to edit that python script we just wro
 
 Let's see how the balanced tree looks with the nodes in bounding boxes:
 
+<!-- sample-output: phart examples/balanced_tree.py --bboxes --hpad 2 --style minimal --layer-spacing 3 --ascii -->
+
 ```bash
 $ phart balanced_tree.py --bboxes --hpad 2 --style minimal --layer-spacing 3  --ascii
                 +-----+
@@ -35,20 +37,22 @@ $ phart balanced_tree.py --bboxes --hpad 2 --style minimal --layer-spacing 3  --
 
 We can increase the space between "layers" of nodes, we can move the edges to connect to/from "ports" on the most efficient side of the nodes, and we can render in unicode, using the same script, by passing the options via the command-line until we find what we like:
 
+<!-- sample-output: phart examples/balanced_tree.py --bboxes --hpad 2 --style minimal --layer-spacing 4 --edge-anchors ports -->
+
 ```
 $ phart balanced_tree.py --bboxes --hpad 2 --style minimal --layer-spacing 4 --edge-anchors ports
                 ┌─────┐
                 │  0  │
                 └─────┘
-        ┌────────┘   └────────┐
-        │                     │
-        ↓                     ↓
+         ┌───────┘   └───────┐
+         │                   │
+         v                   v
      ┌─────┐               ┌─────┐
      │  1  │               │  2  │
      └─────┘               └─────┘
-   ┌──┘   └───┐          ┌──┘   └───┐
-   │          │          │          │
-   ↓          ↓          ↓          ↓
+    ┌─┘   └──┐            ┌─┘   └──┐
+    │        │            │        │
+    v        v            v        v
 ┌─────┐    ┌─────┐    ┌─────┐    ┌─────┐
 │  3  │    │  4  │    │  5  │    │  6  │
 └─────┘    └─────┘    └─────┘    └─────┘
@@ -57,6 +61,8 @@ $ phart balanced_tree.py --bboxes --hpad 2 --style minimal --layer-spacing 4 --e
 We can put a NodeStyle around our label, and put a bounding box around that, and have all
 edges come out of the center of the boxes.
 
+<!-- sample-output: phart examples/balanced_tree.py --bboxes --hpad 0 --style round --layer-spacing 4 --edge-anchors center -->
+
 ```
 $ phart balanced_tree.py --bboxes --hpad 0 --style round --layer-spacing 4 --edge-anchors center
              ┌───┐
@@ -64,13 +70,13 @@ $ phart balanced_tree.py --bboxes --hpad 0 --style round --layer-spacing 4 --edg
              └───┘
       ┌────────┤
       │        └────────┐
-      ↓                 ↓
+      v                 v
     ┌───┐             ┌───┐
     │(1)│             │(2)│
     └───┘             └───┘
   ┌───┤             ┌───┤
   │   └────┐        │   └────┐
-  ↓        ↓        ↓        ↓
+  v        v        v        v
 ┌───┐    ┌───┐    ┌───┐    ┌───┐
 │(3)│    │(4)│    │(5)│    │(6)│
 └───┘    └───┘    └───┘    └───┘
@@ -89,25 +95,27 @@ switches meant for phart from any switches meant for the script it is loading by
 
 This results in the following graph:
 
+<!-- sample-output: phart --charset unicode --style minimal --hpad 1 --binary-tree --node-spacing 1 --layer-spacing 4 --vpad 0 --edge-anchors ports --bboxes examples/collatz.py -- 1 -->
+
 ```
 depth: 1
 max_depth: 1
 max_val 2
-          ┌────┐
-          │ 1  │
-          └────┘
-         ┌─┘  └──┐
-         │       │
-         v       v
-     ┌────┐    ┌────┐
-     │ 2  │    │ Z1 │
-     └────┘    └────┘
-    ┌─┘  └──┐
-    │       │
-    v       v
-┌────┐    ┌────┐
-│ L1 │    │ L2 │
-└────┘    └────┘
+         ┌───┐
+         │ 1 │
+         └───┘
+        ┌─┘ └─┐
+        │     │
+        v     v
+     ┌───┐  ┌────┐
+     │ 2 │  │ Z1 │
+     └───┘  └────┘
+    ┌─┘ └─┐
+    │     │
+    v     v
+┌────┐  ┌────┐
+│ L1 │  │ L2 │
+└────┘  └────┘
 ```
 
 You can see that all of the number terms are on the left, while Leaves, Zero, Fractals,
@@ -120,7 +128,7 @@ As we'll see here, I will `tail` to just the last 15 lines of output so I can ju
 something new and interesting, further down the tree:
 
 ```bash
-$ phart --colors attr --edge-color-rule side:left=green,right=red --bboxes -- \
+$ phart --colors attr --edge-color-rule side:left=green,right=red --bboxes \
  --charset unicode --no-color-nodes examples/collatz.py -- 5 | tail -15
 ```
 
