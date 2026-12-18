@@ -737,8 +737,8 @@ def parse_args() -> tuple[argparse.Namespace, list[str], set[str], list[str]]:
         action="append",
         default=[],
         help=(
-            "Hide one kind of annotation: weight-legend, unplaced-edge-label "
-            "or layout-hint. Repeatable."
+            "Hide one kind of annotation: weight-legend, undrawn-edge, "
+            "unplaced-edge-label or layout-hint. Repeatable."
         ),
     )
     parser.add_argument(

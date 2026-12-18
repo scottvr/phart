@@ -168,6 +168,7 @@ class ASCIIRenderer:
         # Which edges painted each cell, for placing labels after drawing.
         self._edge_cell_owners: Dict[Tuple[int, int], Set[Tuple[Any, Any]]] = {}
         self._active_edge: Optional[Tuple[Any, Any]] = None
+        self._drawn_edges: List[Tuple[Any, Any]] = []
         self._pending_edge_labels: List[routing_mod.PendingEdgeLabel] = []
         # Annotations that depend on how this render turned out.
         self._render_annotations: List[Annotation] = []
@@ -2330,7 +2331,11 @@ class ASCIIRenderer:
                 ) from e
 
         self._draw_subgraph_box_titles(subgraph_boxes)
-        routing_mod.place_edge_labels(self, positions)
+        undrawn = routing_mod.report_undrawn_edges(self, positions)
+        unplaced = routing_mod.place_edge_labels(self, positions)
+        routing_mod.add_layout_hint(
+            self, undrawn_edges=undrawn, unplaced_labels=unplaced
+        )
 
         text = "\n".join(
             self._render_row(row, colors)
@@ -2642,6 +2647,7 @@ class ASCIIRenderer:
         self._edge_conflict_cells = set()
         self._locked_arrow_cells = set()
         self._edge_cell_owners = {}
+        self._drawn_edges = []
         self._pending_edge_labels = []
         self._render_annotations = []
 
@@ -2709,6 +2715,7 @@ class ASCIIRenderer:
         self, start: Any, end: Any, positions: Dict[Any, Tuple[int, int]]
     ) -> None:
         self._active_edge = (start, end)
+        self._drawn_edges.append((start, end))
         try:
             routing_mod.draw_edge(self, start, end, positions)
         finally:

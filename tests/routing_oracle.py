@@ -9,6 +9,9 @@ which cell while rendering, then checks properties of the finished canvas:
 - no edge passes under another node's text, where it would read as ending
   at that node (crossing a box border is allowed: the line stays legible);
 - every edge label appears intact, or is reported in an annotation.
+
+An edge reported as not drawn (an "undrawn_edge" annotation) is not
+counted as invisible: the output says so instead of hiding it.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ class RenderTrace:
     arrow_cells: Dict[Edge, Dict[Cell, str]] = field(default_factory=dict)
     node_cells: Dict[Any, Dict[Cell, str]] = field(default_factory=dict)
     border_glyphs: Set[str] = field(default_factory=set)
+    drawn_edges: List[Edge] = field(default_factory=list)
 
     def final(self, cell: Cell) -> str:
         x, y = cell
@@ -44,6 +48,7 @@ def trace_render(renderer: ASCIIRenderer) -> RenderTrace:
     arrow_cells: Dict[Edge, Dict[Cell, str]] = defaultdict(dict)
     node_cells: Dict[Any, Dict[Cell, str]] = defaultdict(dict)
     state: Dict[str, Any] = {"edge": None, "node": None, "label": False}
+    drawn_edges: List[Edge] = []
 
     orig_draw_edge = ASCIIRenderer._draw_edge
     orig_draw_node = ASCIIRenderer._draw_node
@@ -53,6 +58,7 @@ def trace_render(renderer: ASCIIRenderer) -> RenderTrace:
 
     def draw_edge(self, start, end, positions):  # type: ignore[no-untyped-def]
         state["edge"] = (start, end)
+        drawn_edges.append((start, end))
         try:
             return orig_draw_edge(self, start, end, positions)
         finally:
@@ -113,6 +119,7 @@ def trace_render(renderer: ASCIIRenderer) -> RenderTrace:
         arrow_cells=dict(arrow_cells),
         node_cells=dict(node_cells),
         border_glyphs=border_glyphs,
+        drawn_edges=drawn_edges,
     )
 
 
@@ -141,7 +148,19 @@ def find_problems(trace: RenderTrace) -> List[str]:
     def name(edge: Edge) -> str:
         return f"{edge[0]}->{edge[1]}"
 
-    for edge, cells in trace.edge_cells.items():
+    arrow = "->" if renderer.graph.is_directed() else "--"
+    undrawn_notes = [
+        note.text
+        for note in getattr(renderer, "annotations", []) or []
+        if getattr(note, "kind", "") == "undrawn_edge"
+    ]
+
+    def reported_undrawn(edge: Edge) -> bool:
+        ref = f": {edge[0]} {arrow} {edge[1]}"
+        return any(ref in text for text in undrawn_notes)
+
+    for edge in trace.drawn_edges:
+        cells = trace.edge_cells.get(edge, {})
         for cell, glyph in trace.arrow_cells.get(edge, {}).items():
             if trace.final(cell) != glyph:
                 problems.append(
@@ -169,6 +188,9 @@ def find_problems(trace: RenderTrace) -> List[str]:
             and cell not in node_owner
             and trace.final(cell) == glyph
         ]
+        if reported_undrawn(edge):
+            continue
+
         surviving_arrow = any(
             trace.final(cell) == glyph
             for cell, glyph in trace.arrow_cells.get(edge, {}).items()

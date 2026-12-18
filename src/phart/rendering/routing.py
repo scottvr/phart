@@ -378,7 +378,7 @@ def _label_fits(
     x: int,
     y: int,
     on_own_line: bool,
-    node_boxes: List[Tuple[int, int, int, int]],
+    node_cells: Set[Tuple[int, int]],
     taken: Set[Tuple[int, int]],
 ) -> bool:
     width = len(label.text)
@@ -389,10 +389,7 @@ def _label_fits(
         return False
 
     def in_node(cx: int) -> bool:
-        return any(
-            left <= cx <= right and top <= y <= bottom
-            for left, top, right, bottom in node_boxes
-        )
+        return (cx, y) in node_cells
 
     for cx in range(x, x + width):
         cell = (cx, y)
@@ -419,28 +416,110 @@ def _label_fits(
     return True
 
 
+def _node_cells(
+    renderer: ASCIIRenderer, positions: Dict[Any, Tuple[int, int]]
+) -> Set[Tuple[int, int]]:
+    """Every canvas cell inside a node's bounds."""
+    cells: Set[Tuple[int, int]] = set()
+    for node in positions:
+        bounds = renderer._get_node_bounds(node, positions)
+        for y in range(bounds["top"], bounds["bottom"] + 1):
+            for x in range(bounds["left"], bounds["right"] + 1):
+                cells.add((x, y))
+    return cells
+
+
+def _edge_ref(renderer: ASCIIRenderer, edge: Tuple[Any, Any]) -> str:
+    arrow = "->" if renderer.graph.is_directed() else "--"
+    return f"{edge[0]} {arrow} {edge[1]}"
+
+
+def report_undrawn_edges(
+    renderer: ASCIIRenderer, positions: Dict[Any, Tuple[int, int]]
+) -> int:
+    """Annotate every edge that left no visible mark.
+
+    Returns how many of them more room might fix (self-loops excluded).
+
+    An edge whose cells all lie inside nodes (or that painted none, when
+    there was no room between its endpoints) can't be seen at all. Its
+    label isn't placed either, since it would label nothing.
+    """
+    from phart.annotations import Annotation
+
+    node_cells = _node_cells(renderer, positions)
+    visible: Set[Tuple[Any, Any]] = set()
+    for cell, owners in renderer._edge_cell_owners.items():
+        if cell not in node_cells:
+            visible.update(owners)
+
+    undrawn = [edge for edge in renderer._drawn_edges if edge not in visible]
+    if not undrawn:
+        return 0
+    labels = {label.edge: label.text for label in renderer._pending_edge_labels}
+    undrawn_set = set(undrawn)
+    renderer._pending_edge_labels = [
+        label
+        for label in renderer._pending_edge_labels
+        if label.edge not in undrawn_set
+    ]
+    for edge in undrawn:
+        reason = "self-loop" if edge[0] == edge[1] else "no room"
+        text = f"Edge not drawn ({reason}): {_edge_ref(renderer, edge)}"
+        if edge in labels:
+            text += f' "{labels[edge]}"'
+        renderer._render_annotations.append(
+            Annotation(kind="undrawn_edge", text=text, needed=True)
+        )
+    # More room doesn't help a self-loop, so those don't count toward the hint.
+    return sum(1 for start, end in undrawn if start != end)
+
+
+def add_layout_hint(
+    renderer: ASCIIRenderer, *, undrawn_edges: int, unplaced_labels: int
+) -> None:
+    """Suggest how to make room, when edges or labels didn't fit."""
+    from phart.annotations import Annotation
+
+    if undrawn_edges and unplaced_labels:
+        subject = "edges and edge labels"
+    elif undrawn_edges:
+        subject = "edges"
+    elif unplaced_labels:
+        subject = "edge labels"
+    else:
+        return
+    renderer._render_annotations.append(
+        Annotation(
+            kind="layout_hint",
+            text=(
+                f"To make room for {subject}, try more spacing "
+                "(--node-spacing 8 --layer-spacing 6), panels "
+                "(--constrained --target-canvas-width N), or another layout "
+                "(--layout kamada_kawai, --flow right)."
+            ),
+            needed=True,
+        )
+    )
+
+
 def place_edge_labels(
     renderer: ASCIIRenderer, positions: Dict[Any, Tuple[int, int]]
-) -> None:
+) -> int:
     """Paint queued edge labels where they fit intact, after all drawing.
 
     A label is never cut, and never covers a node, an arrowhead, a junction,
     another edge or another label. A label with no such place is left out
-    and reported in an annotation instead.
+    and reported in an annotation instead. Returns how many were left out.
     """
     from phart.annotations import Annotation
 
     pending = renderer._pending_edge_labels
     renderer._pending_edge_labels = []
     if not pending:
-        return
+        return 0
 
-    node_boxes = []
-    for node in positions:
-        bounds = renderer._get_node_bounds(node, positions)
-        node_boxes.append(
-            (bounds["left"], bounds["top"], bounds["right"], bounds["bottom"])
-        )
+    node_cells = _node_cells(renderer, positions)
 
     # Cells only one edge painted, by edge.
     own_cells: Dict[Tuple[Any, Any], List[Tuple[int, int]]] = {}
@@ -448,42 +527,28 @@ def place_edge_labels(
         if len(owners) == 1:
             own_cells.setdefault(next(iter(owners)), []).append(cell)
 
-    arrow = "->" if renderer.graph.is_directed() else "--"
     unplaced = 0
     taken: Set[Tuple[int, int]] = set()
     for label in pending:
         own = own_cells.get(label.edge, [])
         for x, y, on_own_line in _label_candidates(renderer, label, own):
-            if _label_fits(renderer, label, x, y, on_own_line, node_boxes, taken):
+            if _label_fits(renderer, label, x, y, on_own_line, node_cells, taken):
                 _paint_label_text(renderer, x, y, label.text, label.color)
                 taken.update((cx, y) for cx in range(x, x + len(label.text)))
                 break
         else:
             unplaced += 1
-            start, end = label.edge
             renderer._render_annotations.append(
                 Annotation(
                     kind="unplaced_edge_label",
                     text=(
-                        f"Edge label not shown (no room): {start} {arrow} {end}: "
-                        f'"{label.text}"'
+                        "Edge label not shown (no room): "
+                        f'{_edge_ref(renderer, label.edge)}: "{label.text}"'
                     ),
                     needed=True,
                 )
             )
-    if unplaced:
-        renderer._render_annotations.append(
-            Annotation(
-                kind="layout_hint",
-                text=(
-                    "To make room for edge labels, try more spacing "
-                    "(--node-spacing 8 --layer-spacing 6), panels "
-                    "(--constrained --target-canvas-width N), or another layout "
-                    "(--layout kamada_kawai, --flow right)."
-                ),
-                needed=True,
-            )
-        )
+    return unplaced
 
 
 def draw_edge(
