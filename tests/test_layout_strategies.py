@@ -68,8 +68,15 @@ class TestLayoutStrategyExamples(unittest.TestCase):
             )
             for example in layout_strategies.EXAMPLES
         }
+        image_notes = {
+            example.name: layout_strategies.notes(example, texts[example.name])
+            for example in layout_strategies.EXAMPLES
+            if not example.as_text
+        }
         self.assertEqual(
-            layout_strategies.build_page(page, texts, image_prefix=""),
+            layout_strategies.build_page(
+                page, texts, image_prefix="", image_notes=image_notes
+            ),
             page,
             f"docs/LAYOUT-STRATEGIES.md is out of date; run: {UPDATE}",
         )
