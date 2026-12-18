@@ -818,3 +818,35 @@ class TestVerticalStrategy(unittest.TestCase):
             warnings.simplefilter("error")
             text = self.render(graph)
         self.assertEqual(text, "   [0]\n ┌──┴───┐\n v      v\n[1]    [2]\n\n")
+
+
+class TestMultipartiteIsStable(unittest.TestCase):
+    def test_same_drawing_in_every_process(self):
+        # networkx puts each layer's nodes in a set; phart must not let that
+        # order (which depends on string hashing) reach the drawing.
+        import os
+        import subprocess
+        import sys
+
+        script = (
+            "import networkx as nx\n"
+            "from phart import ASCIIRenderer, LayoutOptions\n"
+            "g = nx.DiGraph()\n"
+            "for i in range(12):\n"
+            "    g.add_node(f'n{i}', group='a' if i % 2 else 'b')\n"
+            "g.add_edges_from((f'n{i}', f'n{i + 1}') for i in range(11))\n"
+            "opts = LayoutOptions(layout_strategy='multipartite', use_ascii=True)\n"
+            "print(ASCIIRenderer(g, options=opts).render())\n"
+        )
+        outputs = set()
+        for seed in ("1", "2", "3"):
+            env = dict(os.environ, PYTHONHASHSEED=seed)
+            result = subprocess.run(
+                [sys.executable, "-c", script],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            outputs.add(result.stdout)
+        self.assertEqual(len(outputs), 1)
