@@ -1,4 +1,4 @@
-"""The examples on docs/LAYOUT-STRATEGIES.md must keep rendering as recorded.
+"""The examples on docs/LAYOUT-STRATEGIES.md and the README keep rendering as recorded.
 
 Each example's terminal output (colours included) is stored in
 tests/golden/layout_strategies/. When phart's output for one changes, this
@@ -72,8 +72,7 @@ class TestLayoutStrategyExamples(unittest.TestCase):
                     )
 
     @unittest.skipUnless(ON_REFERENCE_PYTHON, OLDER_PYTHON)
-    def test_page_shows_the_recorded_examples(self) -> None:
-        page = layout_strategies.PAGE.read_text(encoding="utf-8")
+    def test_pages_show_the_recorded_examples(self) -> None:
         texts = {
             example.name: layout_strategies.golden_path(example).read_text(
                 encoding="utf-8"
@@ -85,26 +84,22 @@ class TestLayoutStrategyExamples(unittest.TestCase):
             for example in layout_strategies.EXAMPLES
             if not example.as_text
         }
-        self.assertEqual(
-            layout_strategies.build_page(
-                page, texts, image_prefix="", image_notes=image_notes
-            ),
-            page,
-            f"docs/LAYOUT-STRATEGIES.md is out of date; run: {UPDATE}",
-        )
+        for key, spec in layout_strategies.PAGES.items():
+            with self.subTest(page=spec.path.name):
+                page = spec.path.read_text(encoding="utf-8")
+                self.assertEqual(
+                    layout_strategies.build_page(key, page, texts, image_notes),
+                    page,
+                    f"{spec.path.name} is out of date; run: {UPDATE}",
+                )
         for example in layout_strategies.EXAMPLES:
+            page = layout_strategies.PAGES[example.page].path.read_text(
+                encoding="utf-8"
+            )
             self.assertIn(f"<!-- phart-example: {example.name} -->", page)
             if not example.as_text:
-                image = layout_strategies.IMAGE_DIR / f"{example.name}.svg"
+                image = layout_strategies.image_path(example)
                 self.assertTrue(image.exists(), f"{image} is missing; run: {UPDATE}")
-
-    def test_top_level_copy_matches(self) -> None:
-        page = layout_strategies.PAGE.read_text(encoding="utf-8")
-        self.assertEqual(
-            layout_strategies.ROOT_COPY.read_text(encoding="utf-8"),
-            layout_strategies.root_copy(page),
-            f"LAYOUT-STRATEGIES.md differs from docs/; run: {UPDATE}",
-        )
 
 
 if __name__ == "__main__":

@@ -1,16 +1,15 @@
-"""Regenerate the examples in docs/LAYOUT-STRATEGIES.md.
+"""Regenerate the examples in docs/LAYOUT-STRATEGIES.md and the README.
 
-Every picture on that page is phart's own output of the command shown above
+Every picture on those pages is phart's own output of the command shown above
 it. This script runs each command and writes:
 
 - tests/golden/layout_strategies/<name>.txt: the exact terminal output,
   colours included. tests/test_layout_strategies.py fails when phart's output
   for any example changes, so a change to how these graphs render is always
   seen and made on purpose: look at the diff, and if it's right, rerun this.
-- docs/images/layout-strategies/<name>.svg: the same output as an SVG.
-- the command-and-picture blocks of docs/LAYOUT-STRATEGIES.md (between the
-  <!-- phart-example: NAME --> markers; the text around them is left alone),
-  and LAYOUT-STRATEGIES.md at the top of the repo, a copy of it.
+- docs/images/<page>/<name>.svg: the same output as an SVG.
+- the command-and-picture blocks of each page (between the
+  <!-- phart-example: NAME --> markers; the text around them is left alone).
 
 Run from the repository root:
 
@@ -31,10 +30,30 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = ROOT / "docs" / "LAYOUT-STRATEGIES.md"
-ROOT_COPY = ROOT / "LAYOUT-STRATEGIES.md"
 GOLDEN_DIR = ROOT / "tests" / "golden" / "layout_strategies"
-IMAGE_DIR = ROOT / "docs" / "images" / "layout-strategies"
+
+
+@dataclass(frozen=True)
+class Page:
+    path: Path
+    image_dir: Path
+    # How the page refers to its pictures: relative on the docs pages, absolute
+    # in the README, which PyPI shows away from the repository.
+    image_url: str
+
+
+PAGES: Dict[str, Page] = {
+    "layout": Page(
+        path=ROOT / "docs" / "LAYOUT-STRATEGIES.md",
+        image_dir=ROOT / "docs" / "images" / "layout-strategies",
+        image_url="images/layout-strategies/",
+    ),
+    "home": Page(
+        path=ROOT / "README.md",
+        image_dir=ROOT / "docs" / "images" / "home",
+        image_url="https://raw.githubusercontent.com/scottvr/phart/main/docs/images/home/",
+    ),
+}
 
 # How the SVGs are drawn: glyph outlines (so they look the same everywhere)
 # from DejaVu Sans Mono, which matplotlib ships, on a dark background.
@@ -63,10 +82,20 @@ class Example:
     seed: int = 0
     # Show the output as text on the page instead of as a picture.
     as_text: bool = False
+    # Arguments for the input script itself, passed after "--".
+    script_args: Sequence[str] = ()
+    # Which page in PAGES shows it.
+    page: str = "layout"
+
+    def argv(self, *extra: str) -> List[str]:
+        """phart's arguments, with ``extra`` options before the input file."""
+        *options, path = self.args
+        tail = ["--", *self.script_args] if self.script_args else []
+        return [*options, *extra, path, *tail]
 
     @property
     def command(self) -> str:
-        return "phart " + " ".join(shlex.quote(arg) for arg in self.args)
+        return "phart " + " ".join(shlex.quote(arg) for arg in self.argv())
 
 
 CIRCULAR = "examples/circular.py"
@@ -164,6 +193,31 @@ EXAMPLES: List[Example] = [
         ],
         "sem-path graph flowing up, layer spacing 6",
     ),
+    # The README's pictures.
+    Example(
+        "home-rainbow",
+        [
+            "--bbox", "--layout", "circular", "--node-spacing", "3",
+            "--edge-anchors", "ports", "--shared-ports", "minimize",
+            "--vpad", "2", "--hpad", "5", "--layer-spacing", "3",
+            "--node-color", "white", "examples/nx-complete_graph.py",
+        ],
+        "a complete graph of 13 nodes in a circle, edges coloured by distance",
+        page="home",
+    ),
+    Example(
+        "home-wiring",
+        [*UNICODE, "examples/wiring_topology.py"],
+        "an ESP32-S3 wiring harness as a block diagram, coloured by net",
+        script_args=["--color"],
+        page="home",
+    ),
+    Example(
+        "home-unix",
+        ["--bboxes", *UNICODE, "examples/unix.gv.txt"],
+        "Unix family tree",
+        page="home",
+    ),
 ]  # fmt: skip
 
 BY_NAME: Dict[str, Example] = {example.name: example for example in EXAMPLES}
@@ -207,20 +261,18 @@ def run_phart(args: Sequence[str], seed: int) -> str:
 
 
 def render_text(example: Example) -> str:
-    return run_phart(example.args, example.seed)
+    return run_phart(example.argv(), example.seed)
 
 
 def render_svg(example: Example) -> str:
-    # The input file goes last, so the SVG options can go before it. Notes
-    # phart prints under a drawing go in the image's alt text instead (see
-    # notes()), so they don't widen the picture.
-    *options, path = example.args
-    return run_phart([*options, "--annotations", "none", *SVG_ARGS, path], example.seed)
+    # Notes phart prints under a drawing go in the image's alt text instead
+    # (see notes()), so they don't widen the picture.
+    return run_phart(example.argv("--annotations", "none", *SVG_ARGS), example.seed)
 
 
 def notes(example: Example, text: str) -> List[str]:
     """The notes phart printed under ``example``'s drawing in ``text``."""
-    bare = plain(run_phart(["--annotations", "none", *example.args], example.seed))
+    bare = plain(run_phart(example.argv("--annotations", "none"), example.seed))
     full = plain(text)
     drawing = bare.rstrip("\n")
     if not full.startswith(drawing):
@@ -245,10 +297,13 @@ _BLOCK = re.compile(
 )
 
 
+def image_path(example: Example) -> Path:
+    return PAGES[example.page].image_dir / f"{example.name}.svg"
+
+
 def example_block(
     example: Example,
     text: Optional[str],
-    image_prefix: str,
     image_notes: Sequence[str] = (),
 ) -> str:
     """The generated part of the page for ``example``."""
@@ -264,7 +319,7 @@ def example_block(
         assert text is not None
         lines += ["```", plain(text).strip("\n"), "```", ""]
     else:
-        src = f"{image_prefix}images/layout-strategies/{example.name}.svg"
+        src = f"{PAGES[example.page].image_url}{example.name}.svg"
         alt = example.alt
         if image_notes:
             sentences = [alt, *image_notes]
@@ -275,37 +330,27 @@ def example_block(
 
 
 def build_page(
+    key: str,
     page: str,
     texts: Dict[str, str],
-    image_prefix: str,
     image_notes: Optional[Dict[str, List[str]]] = None,
 ) -> str:
-    """``page`` with every example block regenerated; prose is unchanged."""
+    """Page ``key``'s text with its example blocks regenerated; prose unchanged."""
 
     def replace(match: "re.Match[str]") -> str:
         name = match.group("name")
-        if name not in BY_NAME:
-            raise KeyError(f"{PAGE.name} has an example block for unknown '{name}'")
+        example = BY_NAME.get(name)
+        if example is None or example.page != key:
+            raise KeyError(f"{PAGES[key].path.name} has a block for unknown '{name}'")
         return example_block(
-            BY_NAME[name],
-            texts.get(name),
-            image_prefix,
-            (image_notes or {}).get(name, ()),
+            example, texts.get(name), (image_notes or {}).get(name, ())
         )
 
     return _BLOCK.sub(replace, page)
 
 
-def root_copy(page: str) -> str:
-    # The top-level copy sits one directory up, so its links need docs/.
-    return page.replace('src="images/', 'src="docs/images/').replace(
-        "](images/", "](docs/images/"
-    )
-
-
 def main() -> int:
     GOLDEN_DIR.mkdir(parents=True, exist_ok=True)
-    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     texts: Dict[str, str] = {}
     image_notes: Dict[str, List[str]] = {}
     for example in EXAMPLES:
@@ -313,22 +358,27 @@ def main() -> int:
         texts[example.name] = text
         golden_path(example).write_text(text, encoding="utf-8")
         if not example.as_text:
-            svg = render_svg(example)
-            (IMAGE_DIR / f"{example.name}.svg").write_text(svg, encoding="utf-8")
+            image = image_path(example)
+            image.parent.mkdir(parents=True, exist_ok=True)
+            image.write_text(render_svg(example), encoding="utf-8")
             image_notes[example.name] = notes(example, text)
         print(f"{example.name}: {example.command}")
 
-    page = build_page(
-        PAGE.read_text(encoding="utf-8"),
-        texts,
-        image_prefix="",
-        image_notes=image_notes,
-    )
-    missing = [e.name for e in EXAMPLES if f"phart-example: {e.name} -->" not in page]
-    if missing:
-        print(f"warning: not on {PAGE.name}: {', '.join(missing)}", file=sys.stderr)
-    PAGE.write_text(page, encoding="utf-8")
-    ROOT_COPY.write_text(root_copy(page), encoding="utf-8")
+    for key, spec in PAGES.items():
+        page = build_page(
+            key, spec.path.read_text(encoding="utf-8"), texts, image_notes
+        )
+        missing = [
+            e.name
+            for e in EXAMPLES
+            if e.page == key and f"phart-example: {e.name} -->" not in page
+        ]
+        if missing:
+            print(
+                f"warning: not on {spec.path.name}: {', '.join(missing)}",
+                file=sys.stderr,
+            )
+        spec.path.write_text(page, encoding="utf-8")
     return 0
 
 
