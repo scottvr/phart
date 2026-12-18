@@ -132,3 +132,68 @@ class TestEdgeLabelsPage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _load_tool(name):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / f"{name}.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestCliReference(unittest.TestCase):
+    def test_page_matches_phart_help(self):
+        tool = _load_tool("generate_cli_reference")
+        self.assertEqual(
+            tool.PAGE.read_text(encoding="utf-8"),
+            tool.page(),
+            "docs/reference/cli.md is out of date; run: "
+            "python tools/generate_cli_reference.py",
+        )
+
+
+# Archived material whose links point outside this repository by design.
+_LINK_CHECK_SKIP = (
+    "docs/cling/",  # generated notes that link to evidence files not committed
+    "docs/architecture/mermaid-flowchart-syntax.md",  # a copy of Mermaid's docs
+)
+
+
+class TestDocsLinks(unittest.TestCase):
+    def test_relative_links_point_at_existing_files(self):
+        broken = []
+        for page in sorted((ROOT / "docs").rglob("*.md")):
+            if str(page.relative_to(ROOT)).startswith(_LINK_CHECK_SKIP):
+                continue
+            text = page.read_text(encoding="utf-8")
+            # Code blocks can contain bracket-paren text that isn't a link.
+            text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+            for pattern in (_MARKDOWN_TARGET, _HTML_TARGET):
+                for target in pattern.findall(text):
+                    if re.match(r"[a-z]+:|#|mailto:", target):
+                        continue
+                    path = re.split(r"[#?]", target, maxsplit=1)[0]
+                    if path and not (page.parent / path).exists():
+                        broken.append(f"{page.relative_to(ROOT)}: {target}")
+        self.assertEqual(broken, [], "links to files that don't exist")
+
+
+class TestReadmeQuickStart(unittest.TestCase):
+    def test_python_example_prints_what_the_readme_shows(self):
+        blocks = re.findall(r"```(\w*)\n(.*?)```", README, flags=re.DOTALL)
+        index = next(
+            i
+            for i, (lang, body) in enumerate(blocks)
+            if lang == "python" and "ASCIIRenderer(G).render()" in body
+        )
+        code, (_, shown) = blocks[index][1], blocks[index + 1]
+        import contextlib
+        import io
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            exec(code, {})
+        self.assertEqual(out.getvalue().rstrip("\n"), shown.rstrip("\n"))
