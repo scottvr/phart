@@ -175,6 +175,8 @@ def paint_edge_cell(
     renderer: ASCIIRenderer, x: int, y: int, char: str, color: Optional[str] = None
 ) -> None:
     key = (x, y)
+    if renderer._active_edge is not None:
+        renderer._edge_cell_owners.setdefault(key, set()).add(renderer._active_edge)
     if key in renderer._locked_arrow_cells and not renderer._is_arrow_glyph(char):
         # Preserve terminal arrow glyphs even when later edges overlap.
         renderer._merge_edge_cell_color(x, y, color)

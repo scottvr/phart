@@ -159,6 +159,11 @@ The legend is an *annotation*: a note phart adds to the diagram so it doesn't mi
 - `--hide-annotation weight-legend` hides one kind (repeatable).
 - API: `LayoutOptions(annotations=..., hidden_annotations=(...))`; `renderer.annotations` lists them all, whatever the settings.
 
+Kinds:
+
+- `weight-legend`: what each line thickness stands for, when it stands for more than one weight.
+- `unplaced-edge-label`: an edge label phart couldn't place without cutting it or covering something else, e.g. `Edge label not shown (no room): a -> d: "SKIP"`. A label is never shown cut or partly overwritten.
+
 ## Text Pagination
 
 Pagination is available for `--output-format text` and is useful for wide/tall renders:
