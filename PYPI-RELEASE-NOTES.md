@@ -1,28 +1,3 @@
-# PHART 2.4.0 - PyPI Release Notes
-
-This release is about honesty: phart no longer cuts a label, drops an edge or drops a node without saying so. Diagrams that were already drawn correctly don't change. Part of #41; the routing changes that will make edges go around nodes come later.
-
-## Behavior changes
-
-- **Notes can appear under the diagram** where phart used to lose information silently. They are [annotations](https://github.com/scottvr/phart/blob/main/README.md#annotations), printed with the drawing (also in SVG/HTML). If you parse phart's text output, `--annotations none` (`annotations="none"`) turns them off, or `--hide-annotation KIND` hides one kind.
-- **`layout_strategy="vertical"` warns and uses `auto`** on anything but a 3-node directed graph. It used to position three nodes and drop the rest (a 26-node graph came out as 3 nodes), or crash on 2-node and undirected graphs. `auto` still uses it for 3-node graphs, unchanged.
-
-## Fixes
-
-- **Edge labels are never cut or overwritten.** Labels are placed after every edge and node is drawn, where they fit whole, trying the usual spots first. A label with no room is listed instead: `Edge label not shown (no room): a -> d: "SKIP"`. Before, that label came out as `K`, and on a dense graph most labels were lost or cut.
-- **Edges that can't be drawn are reported.** When two nodes end up with no room between them for a line, the edge was skipped without a trace; self-loops were drawn under their own node. Across 2080 test renders, 263 lost at least one edge this way. Now: `Edge not drawn (no room): 3 -> 8`, or `(self-loop)`.
-- **Partitioned output keeps labels of edges between panels.** Connector references carry them: `-> [P4] 0->26 "0>26"`.
-
-## New
-
-- Annotation kinds `unplaced-edge-label`, `undrawn-edge` and `layout-hint`. After 10 notes of one kind the rest are counted in one line; `--annotations always` lists them all, and `renderer.annotations` always has every one. The hint suggests what makes room: more spacing, panels, or another layout.
-- **[docs/edge-labels.md](https://github.com/scottvr/phart/blob/main/docs/edge-labels.md)**: what happens when labels don't fit, and how much each option helps, measured on a dense graph (`examples/labels_dense.py`).
-
-## Known issues
-
-- Edges can still be routed through other nodes, and same-rank edges along a row overlap: #41. Spacing, `--bboxes --edge-anchors ports --shared-ports none`, or a force-directed layout (`--layout kamada_kawai`) avoid many cases.
-- Horizontal flows (`--flow left/right`) route edges between nodes the vertical way, which is the most common cause of `Edge not drawn`.
-
 # PHART 2.3.2 - PyPI Release Notes
 
 ## Fixes
