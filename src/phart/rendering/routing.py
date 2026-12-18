@@ -478,7 +478,8 @@ def place_edge_labels(
                 text=(
                     "To make room for edge labels, try more spacing "
                     "(--node-spacing 8 --layer-spacing 6), panels "
-                    "(--constrained --target-canvas-width N) or --flow right."
+                    "(--constrained --target-canvas-width N), or another layout "
+                    "(--layout kamada_kawai, --flow right)."
                 ),
                 needed=True,
             )

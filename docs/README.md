@@ -9,6 +9,7 @@ Start with the [project README](../README.md) for installation and a tour of the
 | [python-api.md](python-api.md) | Python | `ASCIIRenderer` methods and parameters, every `LayoutOptions` field with its default and allowed values, a coloured-SVG recipe, the style-rule grammar |
 | [api-options.md](api-options.md) | CLI to Python | The `LayoutOptions` field or method behind each CLI flag |
 | [LAYOUT-STRATEGIES.md](LAYOUT-STRATEGIES.md) | Both | Every `layout_strategy`, with example output |
+| [edge-labels.md](edge-labels.md) | Both | What happens when edge labels don't fit, and which options make room |
 | [svg-renderer.md](svg-renderer.md) | Both | SVG output: `text` and `path` modes, fonts, requirements |
 | [GHM-LATEX.md](GHM-LATEX.md) | Both | Coloured diagrams in GitHub Markdown via LaTeX |
 | [mermaid-phart.md](mermaid-phart.md) | Both | Mermaid flowchart output (`--output-format mmd`, `mermaid_out()`) |

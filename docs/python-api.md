@@ -174,7 +174,7 @@ See [layout-partitioning-spec.md](architecture/layout-partitioning-spec.md).
 | Field | Type | Default | Allowed values / meaning |
 |---|---|---|---|
 | `node_label_attr` | `str` or `None` | `None` | Node attribute to show instead of the node id. |
-| `edge_label_attr` | `str` or `None` | `None` | Edge attribute to draw as the edge's label. |
+| `edge_label_attr` | `str` or `None` | `None` | Edge attribute to draw as the edge's label. A label that doesn't fit whole is listed under the diagram instead; see [edge-labels.md](edge-labels.md). |
 | `use_labels` | `bool` | `False` | Shorthand for `node_label_attr="label", edge_label_attr="label"`. |
 | `node_label_lines` | `tuple[str, ...]` | `()` | Build node labels from several attribute paths, one line each, e.g. `("name", "birt.date")`. |
 | `node_label_sep` | `str` | `" "` | Joins the parts of one label line. |
