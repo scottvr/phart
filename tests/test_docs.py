@@ -92,5 +92,43 @@ class TestPythonApiReference(unittest.TestCase):
         self.assertIn('fill="#0e1117"', svg)
 
 
+def _code_blocks(markdown: str) -> list:
+    blocks, current = [], None
+    for line in markdown.splitlines():
+        if line.startswith("```"):
+            if current is None:
+                current = []
+            else:
+                blocks.append("\n".join(current) + "\n")
+                current = None
+        elif current is not None:
+            current.append(line)
+    return blocks
+
+
+class TestEdgeLabelsPage(unittest.TestCase):
+    def test_sample_output_matches_what_phart_draws(self):
+        """docs/edge-labels.md shows real output of examples/labels_dense.py."""
+        import importlib.util
+
+        from phart import ASCIIRenderer, LayoutOptions
+
+        spec = importlib.util.spec_from_file_location(
+            "labels_dense", ROOT / "examples" / "labels_dense.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        blocks = _code_blocks(
+            (ROOT / "docs" / "edge-labels.md").read_text(encoding="utf-8")
+        )
+        for options in ({}, {"node_spacing": 8, "layer_spacing": 6}):
+            renderer = ASCIIRenderer(
+                module.road_grid(),
+                options=LayoutOptions(use_ascii=False, edge_label_attr="km", **options),
+            )
+            with self.subTest(options=options):
+                self.assertIn(renderer.render().rstrip() + "\n", blocks)
+
+
 if __name__ == "__main__":
     unittest.main()
