@@ -75,18 +75,18 @@ EXAMPLES: List[Example] = [
     Example("circular-default", [*UNICODE, CIRCULAR], "circular dependencies, defaults", as_text=True),
     Example(
         "circular-bboxes",
-        ["--bboxes", "--layer-spacing", "4", "--colors", "source", *UNICODE, CIRCULAR],
+        ["--bboxes", "--layer-spacing", "4", "--colors", "source", "--edge-anchors", "ports", *UNICODE, CIRCULAR],
         "circular dependencies with boxes, layer spacing 4 and source colours",
     ),
     Example("unix", ["--bboxes", *UNICODE, "examples/unix.gv.txt"], "Unix family tree"),
     Example(
         "go-packages",
-        ["--bboxes", "--labels", "--colors", "source", *UNICODE, "examples/go-package.dot"],
+        ["--bboxes", "--labels", "--colors", "source", "--edge-anchors", "ports", *UNICODE, "examples/go-package.dot"],
         "Go package dependencies",
     ),
     Example(
         "circular-bipartite",
-        ["--bboxes", "--layout", "bipartite", "--colors", "target", *UNICODE, CIRCULAR],
+        ["--bboxes", "--layout", "bipartite", "--colors", "target", "--edge-anchors", "ports", *UNICODE, CIRCULAR],
         "circular dependencies, bipartite layout, target colours",
     ),
     Example(
@@ -218,6 +218,7 @@ def example_block(example: Example, text: Optional[str], image_prefix: str) -> s
     """The generated part of the page for ``example``."""
     lines = [
         f"<!-- phart-example: {example.name} -->",
+        "",  # prettier (pre-commit) puts a blank line here
         "```bash",
         example.command,
         "```",
@@ -225,7 +226,7 @@ def example_block(example: Example, text: Optional[str], image_prefix: str) -> s
     ]
     if example.as_text:
         assert text is not None
-        lines += ["```", plain(text).strip("\n"), "```"]
+        lines += ["```", plain(text).strip("\n"), "```", ""]
     else:
         src = f"{image_prefix}images/layout-strategies/{example.name}.svg"
         lines.append(f'<img alt="{example.alt}" src="{src}" />')
