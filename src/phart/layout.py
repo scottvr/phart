@@ -6,6 +6,7 @@ for ASCII graph visualization.
 
 import math
 import re
+import warnings
 from collections import deque
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -516,6 +517,11 @@ class LayoutManager:
         # - Has multiple bidirectional relationships
         return density > 0.5 or bidir_count > 1
 
+    def _is_three_node_digraph(self) -> bool:
+        """The graphs _layout_vertical handles (it predates general triad
+        handling, and auto still uses it for them)."""
+        return isinstance(self.graph, nx.DiGraph) and len(self.graph) == 3
+
     def _layout_vertical(
         self, graph: nx.DiGraph, spacing: int
     ) -> Dict[str, Tuple[int, int]]:
@@ -607,7 +613,22 @@ class LayoutManager:
         elif strategy == "hierarchical":
             positions = self._layout_hierarchical(self.graph, effective_spacing)
         elif strategy == "vertical":
-            positions = self._layout_vertical(self.graph, effective_spacing)
+            if self._is_three_node_digraph():
+                positions = self._layout_vertical(self.graph, effective_spacing)
+            else:
+                # The vertical layout places exactly three nodes; on any
+                # other graph it dropped nodes or crashed.
+                reason = (
+                    "is undirected"
+                    if not isinstance(self.graph, nx.DiGraph)
+                    else f"has {len(self.graph)} nodes"
+                )
+                warnings.warn(
+                    "layout_strategy='vertical' only lays out 3-node directed "
+                    f"graphs; this graph {reason}, so 'auto' is used instead.",
+                    stacklevel=2,
+                )
+                positions = self._layout_hierarchical(self.graph, effective_spacing)
         elif strategy == "layered":
             positions = self._layout_layered_fallback(
                 self.graph, effective_spacing, layer_height=self._get_layer_step()
@@ -615,10 +636,7 @@ class LayoutManager:
 
         else:
             # Auto mode preserves the legacy heuristics.
-            if (
-                isinstance(self.graph, nx.DiGraph) and len(self.graph) == 3
-                #                and self._should_use_vertical_layout(self.graph)
-            ):
+            if self._is_three_node_digraph():
                 positions = self._layout_vertical(self.graph, effective_spacing)
             else:
                 positions = self._layout_hierarchical(self.graph, effective_spacing)

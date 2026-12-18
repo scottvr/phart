@@ -111,7 +111,7 @@ The CLI's `--svg-cell-size`, `--svg-font-family`, `--svg-text-mode`, `--svg-font
 
 | Field | Type | Default | Allowed values / meaning |
 |---|---|---|---|
-| `layout_strategy` | `str` | `"auto"` | `auto`, `bfs`, `bipartite`, `circular`, `hierarchical`, `layered`, `planar`, `kamada_kawai`, `spring`, `arf`, `spiral`, `shell`, `random`, `multipartite`, `vertical`. Examples in [LAYOUT-STRATEGIES.md](LAYOUT-STRATEGIES.md). |
+| `layout_strategy` | `str` | `"auto"` | `auto`, `bfs`, `bipartite`, `circular`, `hierarchical`, `layered`, `planar`, `kamada_kawai`, `spring`, `arf`, `spiral`, `shell`, `random`, `multipartite`, `vertical` (legacy, 3-node directed graphs only; others warn and use `auto`). Examples in [LAYOUT-STRATEGIES.md](LAYOUT-STRATEGIES.md). |
 | `flow_direction` | `FlowDirection` or `str` | `"down"` | `down`, `up`, `left`, `right` |
 | `node_spacing` | `int` | `4` | Columns between nodes in a layer. Minimum 1. |
 | `layer_spacing` | `int` | `3` | Rows between layers. Minimum 2. |
