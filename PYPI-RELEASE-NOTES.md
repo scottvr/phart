@@ -1,3 +1,17 @@
+# PHART 2.3.2 - PyPI Release Notes
+
+## Fixes
+
+- **SVG `path` mode keeps colours.** `--svg-text-mode path` / `render_svg(text_mode="path")` drew every glyph in the foreground colour, dropping node, edge, label and subgraph colours. It now draws the same colours as `text` mode.
+- **SVG `path` mode output from a `.py` script is a complete SVG.** When `phart` ran a Python script with `--output-format svg --svg-text-mode path`, the output had no `<svg>` header or background.
+- The `layout_strategy` error message listed `legacy`, which isn't accepted, and left out `auto`. `--output-format` help said `mmmd` for `mmd`.
+
+## Docs (#48)
+
+- **[docs/python-api.md](https://github.com/scottvr/phart/blob/main/docs/python-api.md)**: every `ASCIIRenderer` method and its parameters, every `LayoutOptions` field with its default and allowed values, the style-rule grammar, and a copy-paste recipe for a coloured SVG.
+- **[docs/README.md](https://github.com/scottvr/phart/blob/main/docs/README.md)**: an index of the docs.
+- `api-options.md` lists the `--colors` modes and the Python equivalents of `--output-format` and the `--svg-*` flags. `svg-renderer.md` states its requirements and colour behaviour up front. The layout strategy docs show the exact names to pass.
+
 # PHART 2.3.1 - PyPI Release Notes
 
 Fixes broken links on the PyPI project page. Five links in the README were relative, so on pypi.org they pointed at pages that don't exist: the release notes, the API options page, the style rules spec, the rainbow coloring notes and the SVG renderer docs. They now point at GitHub. No code changes.

@@ -4,7 +4,7 @@
 
 Release status:
 
-- Current PyPI release: `2.3.1`
+- Current PyPI release: `2.3.2`
 - Previous long-lived PyPI release: `1.1.4`
 - Concise publish notes: [PYPI-RELEASE-NOTES.md](https://github.com/scottvr/phart/blob/main/PYPI-RELEASE-NOTES.md)
 - All documentation, by topic: [docs/README.md](https://github.com/scottvr/phart/blob/main/docs/README.md)
