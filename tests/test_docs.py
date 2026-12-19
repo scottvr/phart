@@ -4,6 +4,7 @@ and on the Python API reference."""
 import inspect
 import os
 import re
+import sys
 import tempfile
 import unittest
 from dataclasses import fields
@@ -145,6 +146,11 @@ def _load_tool(name):
 
 
 class TestCliReference(unittest.TestCase):
+    # argparse's help layout differs between Python versions; the page is
+    # generated on the newest one phart supports.
+    @unittest.skipUnless(
+        sys.version_info >= (3, 14), "generated from Python 3.14's argparse"
+    )
     def test_page_matches_phart_help(self):
         tool = _load_tool("generate_cli_reference")
         self.assertEqual(
