@@ -4,7 +4,7 @@
 
 It draws NetworkX graphs, DOT and GraphML files as text, in plain ASCII or Unicode line art, with optional colour, and can write the same drawing as SVG, HTML, Mermaid or LaTeX. Every picture below is phart's own output of the command shown with it.
 
-- Current PyPI release: `2.5.0`
+- Current PyPI release: `2.6.0`
 - Previous long-lived PyPI release: `1.1.4`
 - Release notes: [PYPI-RELEASE-NOTES.md](https://github.com/scottvr/phart/blob/main/PYPI-RELEASE-NOTES.md)
 - All documentation, by topic: [docs/README.md](https://github.com/scottvr/phart/blob/main/docs/README.md)

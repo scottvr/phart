@@ -1,3 +1,19 @@
+# PHART 2.6.0 - PyPI Release Notes
+
+This release brings phart 2.x to Python 3.10 and later, and reorganizes the documentation. Diagrams don't change.
+
+## Behavior changes
+
+- **Python 3.10 and later are supported**, not only 3.14. Since 2.0, phart required Python 3.14, so on 3.10-3.13 pip installed 1.1.4, the last release that allowed them; most installs were getting 1.1.4. On those Pythons, upgrading now brings every change since 1.1.4. phart is tested on 3.10, 3.11, 3.12, 3.13 and 3.14. If you pinned `phart==1.1.4` to install on an older Python, you can unpin it.
+
+## Documentation
+
+- **The README is short now**: what phart draws, install, a quick start, and links. Everything it used to hold moved, mostly word for word, into pages under [docs/](https://github.com/scottvr/phart/blob/main/docs/README.md): getting started, a user guide (CLI, Python, layout, large graphs, annotations, styling, output formats), integrations (NetworkX, DOT, GraphML, MCP and AI agents), and a [CLI reference](https://github.com/scottvr/phart/blob/main/docs/reference/cli.md) generated from `phart --help`.
+- **Sample output in the docs is tested**: a test reruns each sample and fails when phart's output changes. Several samples had gone stale and are refreshed; one command in the CLI guide didn't run at all and is fixed.
+- **[Projects using phart](https://github.com/scottvr/phart/blob/main/docs/about/used-by.md)**: applications, AI agents and tooling, and tools that offer phart among several renderers.
+- **New example**: `examples/wiring_topology.py`, an ESP32-S3 wiring harness drawn as a block diagram, also on the README.
+- Old links keep working: `LAYOUT-STRATEGIES.md` and `RAINBOW_COLORING.md` at the top of the repo point to their pages under `docs/`.
+
 # PHART 2.5.0 - PyPI Release Notes
 
 This release makes phart honest about what it can't draw, makes SVG output look like the terminal, and makes every drawing come out the same on every run. 2.4.0 was never published; its changes are included here (#50). Diagrams that were already drawn correctly don't change, except where listed under behavior changes.
@@ -91,8 +107,6 @@ this release coalesces some changes to the ci/cd backend code and adds a new fea
 `--node-label-width COLS`
 
 for constraining label width by hard-breaking lines at COLS width. works in conjunction with existing args for controllling how many lines of label can be inside a bounding box.
-
-
 
 # PHART 2.0.6 - PyPI Release Notes
 
