@@ -317,7 +317,7 @@ class LayoutManager:
         if mode == "numeric":
             try:
                 numeric_value = float(value)
-            except TypeError, ValueError:
+            except (TypeError, ValueError):
                 return (1, fallback_key, fallback_text)
             return (0, numeric_value, subgraph_key, fallback_text)
 
@@ -1311,7 +1311,7 @@ class LayoutManager:
         try:
             coord_map = nx.planar_layout(planar_graph)
             return self._layout_from_coordinate_map(coord_map, spacing)
-        except nx.NetworkXException, ValueError:
+        except (nx.NetworkXException, ValueError):
             return self._layout_hierarchical(graph, spacing)
 
     def _layout_spring(
@@ -1370,7 +1370,7 @@ class LayoutManager:
             coord_map: Dict[Any, Any] = nx.kamada_kawai_layout(
                 nx.Graph(graph), weight=self.options.layout_weight_attr
             )
-        except ModuleNotFoundError, ImportError:
+        except (ModuleNotFoundError, ImportError):
             # NetworkX's Kamada-Kawai solver depends on SciPy; fallback keeps
             # the strategy usable in minimal environments.
             coord_map = nx.spring_layout(
@@ -1517,7 +1517,7 @@ class LayoutManager:
         raw_value = getattr(self.options, "partition_affinity_strength", 1)
         try:
             return max(0, int(raw_value))
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             return 1
 
     def _affinity_penalty_between_nodes(
