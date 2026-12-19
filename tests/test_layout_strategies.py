@@ -44,10 +44,21 @@ def _diff(expected: str, actual: str, name: str) -> str:
     return "\n".join(lines[:80])
 
 
+ON_REFERENCE_PYTHON = sys.version_info[:2] >= layout_strategies.REFERENCE_PYTHON
+OLDER_PYTHON = (
+    "recorded on Python %d.%d, whose numpy/scipy releases this Python doesn't get"
+    % layout_strategies.REFERENCE_PYTHON
+)
+
+
 class TestLayoutStrategyExamples(unittest.TestCase):
     def test_examples_render_as_recorded(self) -> None:
         for example in layout_strategies.EXAMPLES:
             with self.subTest(example=example.name):
+                if not ON_REFERENCE_PYTHON and (
+                    layout_strategies.depends_on_numeric_libraries(example)
+                ):
+                    self.skipTest(OLDER_PYTHON)
                 path = layout_strategies.golden_path(example)
                 self.assertTrue(path.exists(), f"No recorded output; run: {UPDATE}")
                 expected = path.read_text(encoding="utf-8")
@@ -60,6 +71,7 @@ class TestLayoutStrategyExamples(unittest.TestCase):
                         f"If this change is intended, run: {UPDATE}"
                     )
 
+    @unittest.skipUnless(ON_REFERENCE_PYTHON, OLDER_PYTHON)
     def test_page_shows_the_recorded_examples(self) -> None:
         page = layout_strategies.PAGE.read_text(encoding="utf-8")
         texts = {

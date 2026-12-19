@@ -22,6 +22,7 @@ from __future__ import annotations
 import contextlib
 import html
 import io
+import os
 import re
 import shlex
 import sys
@@ -167,6 +168,21 @@ EXAMPLES: List[Example] = [
 
 BY_NAME: Dict[str, Example] = {example.name: example for example in EXAMPLES}
 
+# Force-directed layouts place nodes with numpy/scipy, so their drawings can
+# change with those libraries' versions. Older Pythons get older releases of
+# them; the recorded output comes from this Python and its current releases.
+REFERENCE_PYTHON = (3, 14)
+FORCE_DIRECTED = {"spring", "kamada_kawai", "arf"}
+
+
+def depends_on_numeric_libraries(example: "Example") -> bool:
+    """Whether the example's drawing comes from numpy/scipy arithmetic."""
+    args = list(example.args)
+    return any(
+        flag == "--layout" and value in FORCE_DIRECTED
+        for flag, value in zip(args, args[1:], strict=False)
+    )
+
 
 def run_phart(args: Sequence[str], seed: int) -> str:
     """phart's output for ``args``, run in this process from the repo root."""
@@ -176,13 +192,15 @@ def run_phart(args: Sequence[str], seed: int) -> str:
 
     np.random.seed(seed)
     out = io.StringIO()
-    saved_argv = sys.argv
+    saved_argv, saved_cwd = sys.argv, os.getcwd()
     sys.argv = ["phart", *args]
+    os.chdir(ROOT)
     try:
-        with contextlib.chdir(ROOT), contextlib.redirect_stdout(out):
+        with contextlib.redirect_stdout(out):
             status = main()
     finally:
         sys.argv = saved_argv
+        os.chdir(saved_cwd)
     if status not in (0, None):
         raise RuntimeError(f"phart {' '.join(args)} exited with {status}")
     return out.getvalue()

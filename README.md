@@ -153,7 +153,7 @@ When there are more distinct values than levels, phart bins them and adds a lege
 
 ### Annotations
 
-The legend is an *annotation*: a note phart adds to the diagram so it doesn't mislead. Annotations are printed with the drawing (and in SVG/HTML output), never on stderr.
+The legend is an _annotation_: a note phart adds to the diagram so it doesn't mislead. Annotations are printed with the drawing (and in SVG/HTML output), never on stderr.
 
 - `--annotations auto` (default) shows them only when information would otherwise be lost; `always` shows them all; `none` shows none.
 - `--hide-annotation weight-legend` hides one kind (repeatable).
@@ -376,7 +376,7 @@ So, for better or worse, we have PHART, and the ability to render a NX digraph i
 
 # Installation
 
-Requires Python >= 3.14 and NetworkX >= 3.3.
+Requires Python >= 3.10 and NetworkX >= 3.3.
 
 From PyPI:
 

@@ -91,7 +91,7 @@ def render_all_triads() -> str:
 
     if not DISABLE_TABLE:
         print("-" * width * 4)
-    return f"\n\n{'\n'.join(output)}"
+    return "\n\n" + "\n".join(output)
 
 
 if __name__ == "__main__":
