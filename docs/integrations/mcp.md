@@ -23,6 +23,8 @@ Notes phart adds under a drawing ([annotations](../guide/annotations.md)), such 
 
 ## Projects using phart
 
-- [agent-stack-public](https://github.com/grahama1970/agent-stack-public): agent skills, including [`phart-dag-chart`](https://github.com/grahama1970/agent-stack-public/tree/main/skills/phart-dag-chart), which renders DAG contracts and execution receipts as terminal charts, and [`phart-renderer`](https://github.com/grahama1970/agent-stack-public/tree/main/skills/ask/phart-renderer).
+- [vaultspec-core](https://github.com/nevenincs/vaultspec-core): an AI coding harness with a CLI and an MCP server; phart draws its document graph.
+- [The Edge Agent](https://github.com/fabceolin/the_edge_agent): an agent framework whose `--show-graph` draws the running workflow with phart.
+- [agent-stack-public](https://github.com/grahama1970/agent-stack-public): agent skills, including [`phart-dag-chart`](https://github.com/grahama1970/agent-stack-public/tree/main/skills/phart-dag-chart), which charts DAG contracts and execution receipts in the terminal.
 
 More projects that use phart, agent or not: [projects using phart](../about/used-by.md).

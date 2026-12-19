@@ -28,6 +28,8 @@ Optional dependency groups are available by category:
 
 If installing from PyPI instead of source, use `pip install 'phart[all]'` (or any specific extra group).
 
+Nix users: [nixpkgs](https://github.com/NixOS/nixpkgs/tree/master/pkgs/development/python-modules/phart) packages phart too; its version may lag behind PyPI.
+
 ## DOT files need pydot
 
 Reading `.dot` / `.gv` files uses pydot, which comes with the `examples` group (`pip install 'phart[examples]'`). The `extra` group below includes it too, along with pygraphviz, which needs Graphviz installed to build:
